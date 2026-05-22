@@ -1,0 +1,7 @@
+import { updateSiteSettingsAction } from "@/lib/actions/settings";
+import { getSiteSettings } from "@/lib/settings";
+
+export default async function AdminSettingsPage() {
+  const settings = await getSiteSettings();
+  return <div><h1 className="mb-6 text-3xl font-black">Settings</h1><form action={updateSiteSettingsAction} className="market-card grid max-w-3xl gap-4 rounded-3xl bg-white p-6 text-[#1B1B1B]"><label className="grid gap-1 text-sm">Logo URL<input name="logo_url" defaultValue={settings.logoUrl} className="input" /></label><label className="grid gap-1 text-sm">Brand Text<input name="brand_text" defaultValue={settings.brandText} className="input" /></label><label className="grid gap-1 text-sm">Site URL<input name="site_url" defaultValue={settings.siteUrl} className="input" /></label><label className="grid gap-1 text-sm">WhatsApp Admin<input name="admin_whatsapp" defaultValue={settings.adminWhatsApp} className="input" /></label><input type="hidden" name="qris_image_url" value={settings.qrisImageUrl} /><input type="hidden" name="bank_name" value={settings.bankName} /><input type="hidden" name="account_number" value={settings.accountNumber} /><input type="hidden" name="account_name" value={settings.accountName} /><input type="hidden" name="ewallet_name" value={settings.ewalletName} /><input type="hidden" name="ewallet_number" value={settings.ewalletNumber} /><button className="w-fit rounded-full bg-sky-400 px-5 py-3 font-bold text-slate-950">Simpan Settings</button></form></div>;
+}
