@@ -22,26 +22,61 @@ export function AuthShell({
   children: React.ReactNode;
 }) {
   return (
-    <div className="flex min-h-screen flex-col items-center justify-center bg-[#F4F5F8] px-4 py-8 sm:px-6 lg:px-8">
-      <div className="mb-4 flex w-full max-w-[1160px] items-center justify-between">
+    <div className="flex min-h-[100dvh] flex-col items-center justify-start bg-[#F4F5F8] px-3 py-4 sm:justify-center sm:px-6 sm:py-8 lg:px-8">
+      <div className="mb-3 flex w-full max-w-[1140px] items-center justify-between gap-2 sm:mb-4">
         <Link
           href="/"
-          className="inline-flex items-center gap-2 rounded-full border border-[#E8EBF1] bg-white px-3.5 py-1.5 text-xs font-semibold text-[#3F3F46] shadow-xs transition-colors hover:border-[#1B2CC1]/30 hover:text-[#1B2CC1]"
+          className="pressable inline-flex h-9 items-center gap-1.5 rounded-full border border-[#E8EBF1] bg-white px-3 text-xs font-semibold text-[#3F3F46] shadow-xs transition-colors hover:border-[#1B2CC1]/30 hover:text-[#1B2CC1] sm:px-3.5"
         >
           <ArrowLeft size={14} />
-          <span>Kembali ke Storefront</span>
+          <span>Kembali</span>
+          <span className="hidden sm:inline">ke Storefront</span>
         </Link>
-        <Link
-          href="/admin"
-          className="text-xs font-semibold text-[#71717A] transition-colors hover:text-[#1B2CC1]"
-        >
-          Admin CRM Dashboard →
+
+        <Link href="/" className="inline-flex items-center gap-2 lg:hidden">
+          <span className="h-7 w-7 overflow-hidden rounded-[8px] bg-[#1B2CC1] shadow-xs ring-1 ring-black/10">
+            <Image
+              src="/images/crestt-logo.png"
+              alt="Crestt Digital"
+              width={28}
+              height={28}
+              unoptimized
+              className="h-full w-full object-cover"
+            />
+          </span>
+          <span className="text-xs font-extrabold tracking-tight text-[#18181B]">Crestt Digital</span>
         </Link>
       </div>
 
-      <div className="tdm-fade-up grid w-full max-w-[1160px] overflow-hidden rounded-[28px] border border-[#E8EBF1] bg-white p-4 shadow-[0_14px_40px_rgba(15,23,42,0.06)] sm:p-5 lg:min-h-[720px] lg:grid-cols-[500px_1fr] lg:gap-6">
-        {/* Left Liquid Royal Cobalt Panel (Exact FigCraft A1/A2 Screen) */}
-        <div className="relative flex min-h-[260px] flex-col justify-between overflow-hidden rounded-[22px] bg-gradient-to-br from-[#1B2CC1] via-[#2538E8] to-[#0F1B7A] p-7 text-white sm:p-10">
+      <div className="tdm-fade-up grid w-full max-w-[1140px] min-w-0 overflow-hidden rounded-[22px] border border-[#E8EBF1] bg-white p-4 shadow-[0_14px_40px_rgba(15,23,42,0.06)] sm:rounded-[28px] sm:p-5 lg:min-h-[680px] lg:grid-cols-[480px_1fr] lg:gap-6">
+        {/* Compact Mobile Brand Header Strip (< lg) */}
+        <div className="relative mb-5 overflow-hidden rounded-2xl bg-gradient-to-r from-[#1B2CC1] via-[#2538E8] to-[#12209A] px-4 py-3.5 text-white lg:hidden">
+          <div
+            aria-hidden="true"
+            className="pointer-events-none absolute -right-10 -top-10 h-28 w-28 rounded-full bg-[#60A5FA]/35 blur-2xl"
+          />
+          <div className="relative z-10 flex items-center gap-3">
+            <span className="h-10 w-10 shrink-0 overflow-hidden rounded-[11px] bg-[#1B2CC1] shadow-md ring-1 ring-white/30">
+              <Image
+                src="/images/crestt-logo.png"
+                alt="Crestt Digital"
+                width={40}
+                height={40}
+                unoptimized
+                className="h-full w-full object-cover"
+              />
+            </span>
+            <div className="min-w-0">
+              <p className="truncate text-[11px] font-medium text-[#DBEAFE]">{kicker}</p>
+              <p className="truncate text-sm font-extrabold tracking-tight text-white">
+                {headlineLine1} {headlineLine2}
+              </p>
+            </div>
+          </div>
+        </div>
+
+        {/* Left Liquid Royal Cobalt Panel (Desktop lg+) */}
+        <div className="relative hidden flex-col justify-between overflow-hidden rounded-[22px] bg-gradient-to-br from-[#1B2CC1] via-[#2538E8] to-[#0F1B7A] p-10 text-white lg:flex">
           {/* Silky layered liquid glow orbs */}
           <div
             aria-hidden="true"
@@ -72,8 +107,8 @@ export function AuthShell({
             </Link>
 
             <div className="space-y-1.5">
-              <p className="text-xs font-medium text-[#DBEAFE] sm:text-sm">{kicker}</p>
-              <h2 className="text-3xl font-bold leading-[1.14] tracking-tight text-white sm:text-[38px]">
+              <p className="text-sm font-medium text-[#DBEAFE]">{kicker}</p>
+              <h2 className="text-[38px] font-bold leading-[1.14] tracking-tight text-white">
                 {headlineLine1}
                 <br />
                 {headlineLine2}
@@ -92,13 +127,13 @@ export function AuthShell({
         </div>
 
         {/* Right Form Panel */}
-        <div className="flex items-center justify-center px-2 py-8 sm:px-8 lg:px-10">
-          <div className="w-full max-w-[420px]">
+        <div className="flex min-w-0 items-center justify-center px-1 py-2 sm:px-6 sm:py-6 lg:px-10 lg:py-8">
+          <div className="w-full max-w-[420px] min-w-0">
             <div>
-              <h1 className="text-2xl font-extrabold tracking-tight text-[#18181B] sm:text-[30px]">{title}</h1>
-              <p className="mt-1.5 text-sm leading-6 text-[#71717A]">{subtitle}</p>
+              <h1 className="text-xl font-extrabold tracking-tight text-[#18181B] sm:text-[28px]">{title}</h1>
+              <p className="mt-1 text-xs leading-5 text-[#71717A] sm:mt-1.5 sm:text-sm sm:leading-6">{subtitle}</p>
             </div>
-            <div className="mt-6">{children}</div>
+            <div className="crestt-auth-clerk mt-5 w-full min-w-0 sm:mt-6">{children}</div>
           </div>
         </div>
       </div>

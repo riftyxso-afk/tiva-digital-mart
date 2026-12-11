@@ -221,6 +221,10 @@ a {
   }
 }
 
+.tdm-dot-bounce {
+  animation: tdm-dot-bounce 1.2s ease-in-out infinite;
+}
+
 .tdm-dot-1 {
   animation: tdm-dot-bounce 1.2s ease-in-out infinite;
   animation-delay: 0ms;
@@ -234,6 +238,50 @@ a {
 .tdm-dot-3 {
   animation: tdm-dot-bounce 1.2s ease-in-out infinite;
   animation-delay: 320ms;
+}
+
+/* Guarantee Clerk SignIn/SignUp cards fit cleanly on narrow mobile viewports (320px-390px) */
+.crestt-auth-clerk,
+.crestt-auth-clerk .cl-rootBox,
+.crestt-auth-clerk .cl-cardBox,
+.crestt-auth-clerk .cl-card,
+.crestt-auth-clerk .cl-main,
+.crestt-auth-clerk .cl-footer {
+  width: 100% !important;
+  max-width: 100% !important;
+  min-width: 0 !important;
+}
+
+.crestt-auth-clerk .cl-cardBox {
+  box-shadow: none !important;
+  border: 0 !important;
+  background: transparent !important;
+}
+
+.crestt-auth-clerk .cl-card {
+  padding: 0 !important;
+  box-shadow: none !important;
+  background: transparent !important;
+}
+
+.crestt-auth-clerk .cl-footer {
+  background: transparent !important;
+  padding-inline: 0 !important;
+}
+
+.crestt-auth-clerk .cl-footerAction {
+  flex-wrap: wrap;
+  justify-content: center;
+}
+
+.crestt-auth-clerk .cl-formFieldInput {
+  font-size: 16px !important;
+}
+
+@media (min-width: 640px) {
+  .crestt-auth-clerk .cl-formFieldInput {
+    font-size: 14px !important;
+  }
 }
 
 .tdm-fade-up {
