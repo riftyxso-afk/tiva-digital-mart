@@ -1,47 +1,139 @@
-import Image from "next/image";
 import Link from "next/link";
-import { MessageCircle } from "lucide-react";
-import { formatRupiah, paymentStatusLabel } from "@/lib/format";
-import { getOrder } from "@/lib/actions/store";
+import { MessageCircle, ShieldAlert, ShieldCheck } from "lucide-react";
+import { PaymentProofUploader } from "@/components/order/payment-proof-uploader";
+import { canAccessOrderSecrets } from "@/lib/order-access";
+import { getOrder } from "@/lib/store-queries";
+import { formatRupiah, orderStatusLabel, paymentMethodLabel, paymentStatusLabel } from "@/lib/format";
 import { getSiteSettings } from "@/lib/settings";
 import { createAdminPaymentConfirmationMessage, whatsappUrl } from "@/lib/whatsapp";
 
+export const dynamic = "force-dynamic";
+
 export default async function PaymentInstructionPage({ params }: { params: Promise<{ order_id: string }> }) {
   const { order_id } = await params;
-  const order = await getOrder(order_id);
-  const paymentSettings = await getSiteSettings();
-  if (!order) return <div className="p-10 text-[#1B1B1B]">Order tidak ditemukan.</div>;
+  const [order, paymentSettings] = await Promise.all([getOrder(order_id), getSiteSettings()]);
+
+  if (!order) {
+    return (
+      <section className="section-shell max-w-2xl py-16 text-center">
+        <div className="rounded-2xl border border-[#E5E7EB] bg-white p-10">
+          <h1 className="text-xl font-extrabold text-[#1B1C1C]">Order tidak ditemukan</h1>
+        </div>
+      </section>
+    );
+  }
+
+  const authorized = await canAccessOrderSecrets(order);
   const message = createAdminPaymentConfirmationMessage(order);
 
   return (
-    <section className="section-shell py-8">
-      <div className="market-card tdm-fade-up rounded-lg bg-white p-6">
-        <p className="text-sm font-bold text-[#307FE2]">Nomor Order: {order.order_number}</p>
-        <h1 className="mt-2 text-3xl font-black text-[#1B1B1B]">Selesaikan Pembayaran</h1>
-        <p className="mt-2 text-[#474747]">Ikuti instruksi ini, lalu kirim bukti pembayaran ke WhatsApp admin.</p>
+    <section className="section-shell py-6">
+      <div className="tdm-fade-up rounded-2xl border border-[#E5E7EB] bg-white p-6 shadow-[0_1px_2px_rgba(15,23,42,0.03)]">
+        <span className="inline-flex rounded-md bg-[#EEF1FD] px-2.5 py-0.5 font-mono text-xs font-bold text-[#1B2CC1]">
+          Order #{order.order_number}
+        </span>
+        <h1 className="mt-2 text-2xl font-extrabold tracking-tight text-[#1B1C1C]">Selesaikan Pembayaran</h1>
+        <p className="mt-1 text-sm text-[#64748B]">
+          Bayar via QRIS atau transfer nomor GoPay / ShopeePay / DANA / OVO / Bank, lalu unggah screenshot bukti sudah
+          transfer di bawah ini.
+        </p>
       </div>
 
       <div className="mt-5 grid gap-6 lg:grid-cols-[1fr_380px]">
-        <div className="market-card rounded-lg bg-white p-6">
-          <h2 className="text-xl font-black text-[#1B1B1B]">Instruksi Pembayaran</h2>
-          <ol className="mt-4 grid gap-3 text-[#474747]">
-            {["Scan QRIS atau transfer ke rekening/e-wallet admin.", "Bayar sesuai total pembayaran.", "Screenshot bukti pembayaran.", "Klik tombol WhatsApp di bawah.", "Kirim bukti pembayaran di chat.", "Tunggu admin approve, lalu redeem token di website."].map((step, index) => <li key={step} className="flex gap-3"><span className="flex h-7 w-7 shrink-0 items-center justify-center rounded-full bg-[#307FE2] text-sm font-bold text-white">{index + 1}</span><span>{step}</span></li>)}
-          </ol>
+        <div className="space-y-5">
+          {authorized ? (
+            <PaymentProofUploader
+              orderId={order.id}
+              orderNumber={order.order_number}
+              initialMethod={order.payment_method}
+              total={order.total}
+              settings={paymentSettings}
+              initialProofUrl={order.payment_proof_url}
+              initialProofNote={order.payment_proof_note}
+              initialSubmittedAt={order.payment_proof_submitted_at}
+            />
+          ) : (
+            <div className="rounded-2xl border border-[#D5DDFB] bg-[#F5F7FF] p-6">
+              <div className="flex items-start gap-3">
+                <ShieldCheck size={22} className="mt-0.5 shrink-0 text-[#1B2CC1]" />
+                <div>
+                  <h2 className="text-base font-extrabold text-[#1B1C1C]">Verifikasi Kepemilikan Pesanan</h2>
+                  <p className="mt-1 text-xs leading-5 text-[#64748B]">
+                    Untuk melindungi pesanan Anda, verifikasi dulu email atau nomor WhatsApp di halaman Status Pesanan
+                    sebelum mengunggah atau melihat bukti transfer.
+                  </p>
+                  <Link
+                    href={`/order/${order.id}`}
+                    className="pressable mt-4 inline-flex h-10 items-center rounded-xl bg-[#1B2CC1] px-5 text-xs font-bold text-white hover:bg-[#142094]"
+                  >
+                    Verifikasi di Halaman Status Pesanan →
+                  </Link>
+                </div>
+              </div>
+            </div>
+          )}
 
-          <div className="mt-5 rounded-lg bg-[#FFF7ED] p-4 text-sm text-[#9A3412]"><p className="font-bold">Peringatan redeem</p><p className="mt-1">Setelah admin approve, token redeem hanya bisa dipakai 1x dan berlaku 14 hari. Simpan token baik-baik dan jangan dibagikan.</p></div>
-          <div className="mt-6 grid gap-4 md:grid-cols-2">
-            {paymentSettings.qrisImageUrl && <div className="rounded-lg border border-[#E5E7EB] p-4"><p className="mb-3 font-bold text-[#1B1B1B]">QRIS</p><Image src={paymentSettings.qrisImageUrl} alt="QRIS pembayaran" width={420} height={420} unoptimized className="w-full rounded" /></div>}
-            <div className="rounded-lg bg-[#EAF2FC] p-4 text-[#1B1B1B]"><p className="font-bold">Transfer Bank</p><p className="mt-2">Bank: {paymentSettings.bankName || "Belum diatur"}</p><p>No Rekening: {paymentSettings.accountNumber || "Belum diatur"}</p><p>Atas Nama: {paymentSettings.accountName || "Belum diatur"}</p></div>
-            <div className="rounded-lg bg-[#EAF2FC] p-4 text-[#1B1B1B]"><p className="font-bold">E-Wallet</p><p className="mt-2">Nama: {paymentSettings.ewalletName || "Belum diatur"}</p><p>Nomor: {paymentSettings.ewalletNumber || "Belum diatur"}</p></div>
+          <div className="flex items-start gap-2.5 rounded-2xl border border-[#FDE68A] bg-[#FFFBEB] p-4 text-xs leading-5 text-[#92400E]">
+            <ShieldAlert size={16} className="mt-0.5 shrink-0" />
+            <div>
+              <p className="font-bold">Catatan Redeem Token &amp; Pengiriman Akun</p>
+              <p className="mt-0.5">
+                Setelah pembayaran disetujui admin, data akun (Email, Password, 2FA / file .txt) serta kode redeem akan
+                otomatis muncul di halaman Status Pesanan.
+              </p>
+            </div>
           </div>
         </div>
 
-        <aside className="market-card tdm-slide-in h-fit rounded-lg bg-white p-6">
-          <h2 className="text-xl font-black text-[#1B1B1B]">Ringkasan</h2>
-          <div className="mt-4 grid gap-3 text-[#474747]"><p>Nama: {order.customer_name}</p><p>Status: {paymentStatusLabel[order.payment_status]}</p><p>Metode: {order.payment_method}</p><p className="border-t border-[#E5E7EB] pt-3 text-2xl font-black text-[#F46200]">{formatRupiah(order.total)}</p></div>
-          <a href={whatsappUrl(message, paymentSettings.adminWhatsApp)} target="_blank" className="pressable mt-6 flex min-h-11 items-center justify-center rounded-lg bg-[#25D366] px-5 py-3 font-bold text-white"><MessageCircle className="mr-2" size={18} /> Kirim Bukti Pembayaran ke WhatsApp</a>
-          <Link href={`/order/${order.id}`} className="mt-3 flex min-h-11 items-center justify-center rounded-lg bg-[#307FE2] px-5 py-3 font-bold text-white">Cek Status Pesanan</Link>
-          <Link href="/products" className="mt-3 flex min-h-11 items-center justify-center rounded-lg border border-[#E5E7EB] bg-white px-5 py-3 font-bold text-[#307FE2]">Kembali Belanja</Link>
+        <aside className="tdm-slide-in h-fit rounded-2xl border border-[#E5E7EB] bg-white p-6 shadow-[0_1px_2px_rgba(15,23,42,0.03)] lg:sticky lg:top-24">
+          <h2 className="text-base font-extrabold text-[#1B1C1C]">Ringkasan Tagihan</h2>
+          <div className="mt-4 space-y-2 text-sm text-[#64748B]">
+            {authorized && (
+              <p className="flex justify-between gap-2">
+                <span>Pembeli</span>
+                <b className="truncate text-[#1B1C1C]">{order.customer_phone}</b>
+              </p>
+            )}
+            <p className="flex justify-between">
+              <span>Pembayaran</span>
+              <b className="text-[#B45309]">{paymentStatusLabel[order.payment_status] ?? order.payment_status}</b>
+            </p>
+            <p className="flex justify-between">
+              <span>Status Order</span>
+              <b className="text-[#1B2CC1]">{orderStatusLabel[order.order_status] ?? order.order_status}</b>
+            </p>
+            <p className="flex justify-between">
+              <span>Metode</span>
+              <b className="text-[#1B1C1C]">
+                {paymentMethodLabel[order.payment_method] ?? order.payment_method.replaceAll("_", " ")}
+              </b>
+            </p>
+            <p className="border-t border-[#F1F5F9] pt-3 text-2xl font-extrabold text-[#1B2CC1] tabular-nums">
+              {formatRupiah(order.total)}
+            </p>
+          </div>
+
+          <a
+            href={whatsappUrl(message, paymentSettings.adminWhatsApp)}
+            target="_blank"
+            rel="noreferrer"
+            className="pressable mt-6 flex h-11 items-center justify-center gap-2 rounded-xl bg-[#16A34A] px-5 text-sm font-bold text-white hover:bg-[#15803D]"
+          >
+            <MessageCircle size={18} />
+            <span>Konfirmasi via WhatsApp</span>
+          </a>
+          <Link
+            href={`/order/${order.id}`}
+            className="pressable mt-2.5 flex h-11 items-center justify-center rounded-xl bg-[#1B2CC1] px-5 text-sm font-bold text-white hover:bg-[#16239E]"
+          >
+            Cek Status &amp; Terima Produk
+          </Link>
+          <Link
+            href="/products"
+            className="pressable mt-2.5 flex h-11 items-center justify-center rounded-xl border border-[#E5E7EB] bg-white px-5 text-sm font-bold text-[#1B1C1C] hover:bg-[#F8F9FC]"
+          >
+            Kembali Belanja
+          </Link>
         </aside>
       </div>
     </section>

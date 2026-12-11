@@ -1,21 +1,31 @@
 @import "tailwindcss";
 
 :root {
-  --background: #f5f7fb;
-  --foreground: #1b1b1b;
-  --primary: #307fe2;
-  --primary-hover: #2c77d2;
-  --primary-dark: #215ea9;
-  --accent: #f46200;
+  --primary: #1b2cc1;
+  --primary-hover: #16239e;
+  --primary-soft: #eef1fd;
+  --primary-soft-border: #d5ddfb;
+  --background: #f8f9fc;
+  --surface: #ffffff;
+  --surface-subtle: #f4f6fa;
   --border: #e5e7eb;
-  --muted: #474747;
+  --border-subtle: #eef0f4;
+  --foreground: #1b1c1c;
+  --text-primary: #1b1c1c;
+  --text-secondary: #434653;
+  --text-muted: #64748b;
+  --success: #16a34a;
+  --warning: #ea580c;
+  --error: #dc2626;
+  --ease-out: cubic-bezier(0.23, 1, 0.32, 1);
 }
 
 @theme inline {
   --color-background: var(--background);
   --color-foreground: var(--foreground);
-  --font-sans: var(--font-geist-sans);
-  --font-mono: var(--font-geist-mono);
+  --color-primary: var(--primary);
+  --font-sans: var(--font-jakarta), "Plus Jakarta Sans", ui-sans-serif, system-ui, sans-serif;
+  --font-mono: var(--font-mono-code), ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace;
 }
 
 * {
@@ -24,53 +34,103 @@
 
 html {
   scroll-behavior: smooth;
+  scrollbar-gutter: stable;
+  scroll-padding-top: 96px;
+}
+
+@media (max-width: 767px) {
+  html {
+    scroll-padding-top: 184px;
+  }
 }
 
 body {
   background: var(--background);
-  color: var(--foreground);
+  color: var(--text-primary);
+  overflow-x: clip;
+  font-feature-settings: "cv02", "cv03", "cv04", "cv11";
+  -webkit-font-smoothing: antialiased;
+  -moz-osx-font-smoothing: grayscale;
 }
 
 a {
   text-decoration: none;
 }
 
+.tabular-nums {
+  font-variant-numeric: tabular-nums;
+}
+
+/* Moonpedia crisp bordered white surface */
 .glass-card,
-.market-card {
-  background: #ffffff;
-  box-shadow: rgba(0, 0, 0, 0.1) 0 2px 4px 0, rgba(0, 0, 0, 0.05) 0 6px 16px 0;
-}
-
-.input {
-  min-height: 44px;
-  width: 100%;
-  border-radius: 4px;
+.market-card,
+.mp-surface {
+  background: var(--surface);
   border: 1px solid var(--border);
-  background: #ffffff;
-  padding: 8px 12px;
-  color: #000000;
-  outline: none;
+  box-shadow: 0 1px 2px rgba(15, 23, 42, 0.03);
 }
 
-.input::placeholder {
-  color: #909090;
+.mp-card-hover {
+  transition: transform 180ms var(--ease-out), border-color 180ms var(--ease-out), box-shadow 180ms var(--ease-out);
 }
 
-.input:focus {
-  border-color: var(--primary);
-  box-shadow: 0 0 0 2px rgba(48, 127, 226, 0.1);
+@media (hover: hover) and (pointer: fine) {
+  .mp-card-hover:hover {
+    transform: translateY(-2px);
+    border-color: rgba(27, 44, 193, 0.28);
+    box-shadow: 0 10px 26px -6px rgba(27, 44, 193, 0.1), 0 2px 6px rgba(15, 23, 42, 0.04);
+  }
 }
 
-.section-shell {
-  margin-inline: auto;
-  max-width: 1280px;
-  padding-inline: 20px;
+@layer components {
+  .input {
+    min-height: 44px;
+    width: 100%;
+    border-radius: 10px;
+    border: 1px solid var(--border);
+    background: #ffffff;
+    padding: 10px 14px;
+    font-size: 14px;
+    color: var(--text-primary);
+    outline: none;
+    transition: border-color 150ms ease, box-shadow 150ms ease;
+  }
+
+  .input::placeholder {
+    color: #94a3b8;
+  }
+
+  .input:focus {
+    border-color: var(--primary);
+    box-shadow: 0 0 0 3px rgba(27, 44, 193, 0.12);
+  }
+
+  .section-shell {
+    margin-inline: auto;
+    max-width: 1280px;
+    padding-inline: 16px;
+  }
+
+  @media (min-width: 768px) {
+    .section-shell {
+      padding-inline: 24px;
+    }
+  }
+}
+
+.no-scrollbar {
+  scrollbar-width: none;
+  -ms-overflow-style: none;
+}
+
+.no-scrollbar::-webkit-scrollbar {
+  display: none;
 }
 
 @keyframes tdm-fade-up {
   from {
     opacity: 0;
-    transform: translateY(12px);
+    transform: translateY(10px);
   }
   to {
     opacity: 1;
@@ -80,115 +140,136 @@ a {
 
 @keyframes tdm-pop {
   0% {
-    transform: scale(0.82);
-  }
-  65% {
-    transform: scale(1.12);
+    opacity: 0;
+    transform: scale(0.95);
   }
   100% {
+    opacity: 1;
     transform: scale(1);
   }
 }
 
 @keyframes tdm-shake {
-  0%, 100% {
+  0%,
+  100% {
     transform: translateX(0);
   }
   25% {
-    transform: translateX(-6px);
+    transform: translateX(-5px);
   }
   75% {
-    transform: translateX(6px);
+    transform: translateX(5px);
   }
 }
 
 @keyframes tdm-pulse-soft {
-  0%, 100% {
-    transform: scale(1);
+  0%,
+  100% {
     opacity: 1;
   }
   50% {
-    transform: scale(1.03);
-    opacity: 0.88;
+    opacity: 0.72;
   }
 }
 
 @keyframes tdm-slide-in {
   from {
     opacity: 0;
-    transform: translateX(16px);
+    transform: translateY(-6px) scale(0.97);
   }
   to {
     opacity: 1;
-    transform: translateX(0);
+    transform: translateY(0) scale(1);
   }
 }
 
 @keyframes tdm-check-pop {
   0% {
     opacity: 0;
-    transform: scale(0.5) rotate(-12deg);
+    transform: scale(0.75);
   }
   100% {
     opacity: 1;
-    transform: scale(1) rotate(0deg);
+    transform: scale(1);
   }
 }
 
 @keyframes tdm-particle-float {
   0% {
     opacity: 0;
-    transform: translateY(10px) scale(0.8);
+    transform: translateY(8px) scale(0.85);
   }
-  25% {
-    opacity: 1;
+  30% {
+    opacity: 0.85;
   }
   100% {
     opacity: 0;
-    transform: translateY(-38px) scale(1.2);
+    transform: translateY(-28px) scale(1.1);
   }
+}
+
+@keyframes tdm-dot-bounce {
+  0%,
+  80%,
+  100% {
+    transform: translateY(0) scale(0.88);
+    opacity: 0.35;
+  }
+  40% {
+    transform: translateY(-5px) scale(1);
+    opacity: 1;
+  }
+}
+
+.tdm-dot-1 {
+  animation: tdm-dot-bounce 1.2s ease-in-out infinite;
+  animation-delay: 0ms;
+}
+
+.tdm-dot-2 {
+  animation: tdm-dot-bounce 1.2s ease-in-out infinite;
+  animation-delay: 160ms;
+}
+
+.tdm-dot-3 {
+  animation: tdm-dot-bounce 1.2s ease-in-out infinite;
+  animation-delay: 320ms;
 }
 
 .tdm-fade-up {
-  animation: tdm-fade-up 260ms ease-out both;
+  animation: tdm-fade-up 240ms var(--ease-out) both;
 }
 
 .tdm-pop {
-  animation: tdm-pop 260ms ease-out both;
+  animation: tdm-pop 180ms var(--ease-out) both;
 }
 
 .tdm-shake {
-  animation: tdm-shake 240ms ease-out both;
+  animation: tdm-shake 220ms var(--ease-out) both;
 }
 
 .tdm-pulse-soft {
-  animation: tdm-pulse-soft 900ms ease-in-out infinite;
+  animation: tdm-pulse-soft 1.4s ease-in-out infinite;
 }
 
 .tdm-slide-in {
-  animation: tdm-slide-in 260ms ease-out both;
+  animation: tdm-slide-in 180ms var(--ease-out) both;
 }
 
 .tdm-check-pop {
-  animation: tdm-check-pop 220ms ease-out both;
+  animation: tdm-check-pop 180ms var(--ease-out) both;
 }
 
 .tdm-particle {
-  animation: tdm-particle-float 1500ms ease-out infinite;
+  animation: tdm-particle-float 1600ms ease-out infinite;
 }
 
 .pressable {
-  transition: transform 160ms ease-out, box-shadow 160ms ease-out, background-color 160ms ease-out;
+  transition: transform 150ms var(--ease-out), background-color 150ms ease, border-color 150ms ease, box-shadow 150ms ease, color 150ms ease;
 }
 
 .pressable:active {
-  transform: scale(0.96);
-}
-
-@media (min-width: 1024px) {
-  .section-shell {
-    padding-inline: 48px;
-  }
+  transform: scale(0.97);
 }
 
 @media (prefers-reduced-motion: reduce) {

@@ -1,22 +1,14 @@
-import { approvePaymentAction, rejectPaymentAction, updateOrderAction } from "@/lib/actions/admin";
-import { formatDate, formatRupiah } from "@/lib/format";
-import { createClient } from "@/lib/supabase/server";
-import { createCustomerRedeemTokenMessage, whatsappUrl } from "@/lib/whatsapp";
+import { OrdersWorkspace } from "@/components/admin/orders-workspace";
+import { getAdminOrdersData } from "@/lib/admin-crm";
+import { requireAdmin } from "@/lib/auth";
 
-type AdminOrderItem = { id: string; product_name: string; price: number; quantity: number; cost_price: number | null; supplier_link: string | null };
-type AdminToken = { id: string; token: string; is_used: boolean; status: string };
-type AdminOrder = { id: string; order_number: string; customer_name: string; customer_phone: string; customer_email: string | null; address: string; district: string; city: string; province: string; postal_code: string; payment_method: string; shipping_method: string; note: string | null; total: number; shipping_cost: number; admin_fee: number; payment_status: string; order_status: string; tracking_number: string | null; payment_proof_url: string | null; created_at: string; order_items?: AdminOrderItem[]; redeem_tokens?: AdminToken[] };
-
-export default async function AdminOrdersPage({ searchParams }: { searchParams: Promise<Record<string, string | undefined>> }) {
+export default async function AdminOrdersPage({
+  searchParams,
+}: {
+  searchParams: Promise<Record<string, string | undefined>>;
+}) {
+  await requireAdmin();
   const params = await searchParams;
-  const supabase = await createClient();
-  let query = supabase.from("orders").select("*, order_items(*), redeem_tokens(*)").order("created_at", { ascending: false });
-  if (params.payment_status) query = query.eq("payment_status", params.payment_status);
-  if (params.order_status) query = query.eq("order_status", params.order_status);
-  if (params.q) query = query.or(`customer_name.ilike.%${params.q}%,order_number.ilike.%${params.q}%,customer_phone.ilike.%${params.q}%`);
-  const { data } = await query;
-  const orders = (data ?? []) as AdminOrder[];
-  const statuses = ["waiting_payment", "pending", "paid", "approved", "rejected", "completed"];
-
-  return <div><h1 className="mb-6 text-3xl font-black">Orders</h1><form className="glass-card mb-6 grid gap-3 rounded-3xl p-4 md:grid-cols-4"><input name="q" defaultValue={params.q} placeholder="Cari nama/order/WA" className="input" /><select name="payment_status" defaultValue={params.payment_status ?? ""} className="input"><option value="">Semua pembayaran</option>{["pending","paid","rejected","failed","refunded"].map((s) => <option key={s}>{s}</option>)}</select><select name="order_status" defaultValue={params.order_status ?? ""} className="input"><option value="">Semua order</option>{statuses.map((s) => <option key={s}>{s}</option>)}</select><button className="rounded-full bg-sky-400 px-5 py-3 font-bold text-slate-950">Filter</button></form><div className="grid gap-4">{orders.map((order) => { const token = order.redeem_tokens?.[0]; const tokenMessage = token ? createCustomerRedeemTokenMessage(order, token.token) : ""; return <details key={order.id} className="glass-card rounded-3xl p-5"><summary className="cursor-pointer"><div className="grid gap-2 md:grid-cols-7"><b>{order.order_number}</b><span>{order.customer_name}</span><span>{order.customer_phone}</span><span>{formatRupiah(order.total)}</span><span>{order.payment_status}</span><span>{order.order_status}</span><span>{formatDate(order.created_at)}</span></div></summary><div className="mt-5 grid gap-5 lg:grid-cols-2"><div className="text-slate-200"><p>Alamat: {order.address}, {order.district}, {order.city}, {order.province} {order.postal_code}</p><p>Metode: {order.payment_method} / {order.shipping_method}</p><p>Catatan: {order.note ?? "-"}</p><p>Bukti: {order.payment_proof_url ? <a href={order.payment_proof_url} target="_blank" className="text-sky-300">Lihat bukti</a> : "Via WhatsApp"}</p><a href={whatsappUrl(`Halo ${order.customer_name}, terkait pesanan ${order.order_number} di Tiva Digital Mart.`, order.customer_phone)} target="_blank" className="mt-3 inline-flex rounded-full bg-emerald-400 px-4 py-2 font-bold text-slate-950">Chat Customer</a></div><div>{order.order_items?.map((item) => <div key={item.id} className="mb-3 rounded-2xl bg-white/5 p-3 text-sm"><p className="font-bold">{item.product_name} x{item.quantity}</p><p>Harga: {formatRupiah(item.price)}</p><p>Supplier: {item.supplier_link ?? "-"}</p></div>)}{token && <div className="rounded-2xl bg-sky-400/10 p-3"><p className="font-bold text-sky-200">Redeem Token</p><p className="font-mono text-xl font-black">{token.token}</p><p>Status: {token.is_used ? "used" : token.status}</p><a href={whatsappUrl(tokenMessage, order.customer_phone)} target="_blank" className="mt-2 inline-flex rounded-full bg-[#25D366] px-4 py-2 font-bold text-white">Kirim Token via WhatsApp</a></div>}</div></div><div className="mt-4 flex flex-wrap gap-3"><form action={approvePaymentAction}><input type="hidden" name="id" value={order.id} /><button className="rounded-full bg-emerald-400 px-5 py-3 font-bold text-slate-950">Approve Pembayaran</button></form><form action={rejectPaymentAction}><input type="hidden" name="id" value={order.id} /><button className="rounded-full bg-red-500 px-5 py-3 font-bold text-white">Reject Pembayaran</button></form></div><form action={updateOrderAction} className="mt-4 grid gap-3 md:grid-cols-4"><input type="hidden" name="id" value={order.id} /><select name="payment_status" defaultValue={order.payment_status} className="input">{["pending","paid","rejected","failed","refunded"].map((s) => <option key={s}>{s}</option>)}</select><select name="order_status" defaultValue={order.order_status} className="input">{["pending","waiting_payment","approved","payment_rejected","processing","shipped","completed","cancelled"].map((s) => <option key={s}>{s}</option>)}</select><input name="tracking_number" defaultValue={order.tracking_number ?? ""} placeholder="Nomor resi" className="input" /><button className="rounded-full bg-sky-400 px-5 py-3 font-bold text-slate-950">Update</button></form></details>; })}</div></div>;
+  const data = await getAdminOrdersData();
+  return <OrdersWorkspace initialOrders={data.orders} initialSelectedId={params.selected} />;
 }

@@ -1,14 +1,16 @@
-import { deletePromoCodeAction, updateShareProofStatusAction, upsertPromoCodeAction } from "@/lib/actions/settings";
-import { createClient } from "@/lib/supabase/server";
-import type { PromoCode, ShareProof } from "@/types/store";
+import { PromosSettingsWorkspace } from "@/components/admin/promos-settings-workspace";
+import { getAdminPromosAndSettingsData } from "@/lib/admin-crm";
+import { requireAdmin } from "@/lib/auth";
 
 export default async function AdminPromoCodesPage() {
-  const supabase = await createClient();
-  const [{ data: codeData }, { data: proofData }] = await Promise.all([
-    supabase.from("promo_codes").select("*").order("created_at", { ascending: false }),
-    supabase.from("share_proofs").select("*").order("created_at", { ascending: false }).limit(50),
-  ]);
-  const codes = (codeData ?? []) as PromoCode[];
-  const proofs = (proofData ?? []) as ShareProof[];
-  return <div><h1 className="mb-6 text-3xl font-black">Promo Codes</h1><form action={upsertPromoCodeAction} className="market-card mb-6 grid gap-3 rounded-3xl bg-white p-6 text-[#1B1B1B] md:grid-cols-2"><input name="code" placeholder="SHARETIVA50" className="input font-mono" required /><input name="discount_value" type="number" placeholder="50" className="input" required /><select name="discount_type" className="input"><option value="percent">Percent</option><option value="fixed">Fixed Rupiah</option></select><input name="description" placeholder="Deskripsi" className="input" /><label className="flex items-center gap-2 text-sm"><input type="checkbox" name="requires_share_proof" /> Wajib proof share</label><label className="flex items-center gap-2 text-sm"><input type="checkbox" name="is_active" defaultChecked /> Aktif</label><button className="w-fit rounded-full bg-sky-400 px-5 py-3 font-bold text-slate-950">Tambah Promo</button></form><div className="grid gap-4">{codes.map((code) => <form key={code.id} action={upsertPromoCodeAction} className="market-card grid gap-3 rounded-3xl bg-white p-5 text-[#1B1B1B] md:grid-cols-6"><input type="hidden" name="id" value={code.id} /><input name="code" defaultValue={code.code} className="input font-mono md:col-span-2" /><select name="discount_type" defaultValue={code.discount_type} className="input"><option value="percent">Percent</option><option value="fixed">Fixed</option></select><input name="discount_value" type="number" defaultValue={code.discount_value} className="input" /><label className="flex items-center gap-2 text-sm"><input type="checkbox" name="requires_share_proof" defaultChecked={code.requires_share_proof} /> Proof</label><label className="flex items-center gap-2 text-sm"><input type="checkbox" name="is_active" defaultChecked={code.is_active} /> Aktif</label><input name="description" defaultValue={code.description ?? ""} className="input md:col-span-4" /><div className="flex gap-2"><button className="rounded-full bg-sky-400 px-4 py-2 font-bold text-slate-950">Simpan</button><button formAction={deletePromoCodeAction} className="rounded-full bg-red-500/20 px-4 py-2 font-bold text-red-700">Delete</button></div></form>)}</div><h2 className="mb-4 mt-8 text-2xl font-black">Share Proof</h2><div className="grid gap-3">{proofs.map((proof) => <div key={proof.id} className="market-card rounded-3xl bg-white p-5 text-[#1B1B1B]"><div className="flex flex-wrap justify-between gap-3"><div><p className="font-bold">{proof.promo_code} · {proof.status}</p><p className="text-sm text-[#474747]">{proof.customer_phone} {proof.customer_email}</p>{proof.proof_text && <p className="mt-2 text-sm">{proof.proof_text}</p>}{proof.proof_image_url && <a href={proof.proof_image_url} target="_blank" className="mt-2 inline-flex text-[#307FE2]">Buka bukti</a>}</div><div className="flex gap-2"><form action={updateShareProofStatusAction}><input type="hidden" name="id" value={proof.id} /><input type="hidden" name="status" value="approved" /><button className="rounded-full bg-green-500/20 px-4 py-2 font-bold text-green-700">Approve</button></form><form action={updateShareProofStatusAction}><input type="hidden" name="id" value={proof.id} /><input type="hidden" name="status" value="rejected" /><button className="rounded-full bg-red-500/20 px-4 py-2 font-bold text-red-700">Reject</button></form></div></div></div>)}</div></div>;
+  await requireAdmin();
+  const data = await getAdminPromosAndSettingsData();
+  return (
+    <PromosSettingsWorkspace
+      initialCodes={data.promoCodes}
+      initialProofs={data.shareProofs}
+      initialPopups={data.popups}
+      initialSettings={data.settings}
+    />
+  );
 }

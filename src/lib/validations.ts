@@ -1,17 +1,17 @@
 import { z } from "zod";
 
 export const checkoutSchema = z.object({
-  customer_name: z.string().min(2, "Nama wajib diisi"),
-  customer_phone: z.string().min(9, "Nomor WhatsApp tidak valid"),
-  customer_email: z.string().email("Email tidak valid").optional().or(z.literal("")),
-  address: z.string().min(8, "Alamat wajib diisi"),
-  province: z.string().min(2, "Provinsi wajib diisi"),
-  city: z.string().min(2, "Kota wajib diisi"),
-  district: z.string().min(2, "Kecamatan wajib diisi"),
-  postal_code: z.string().min(4, "Kode pos wajib diisi"),
+  customer_name: z.string().trim().optional().or(z.literal("")),
+  customer_phone: z.string().trim().min(9, "Nomor WhatsApp / HP tidak valid"),
+  customer_email: z.string().trim().email("Email wajib diisi dengan format yang valid"),
+  address: z.string().trim().optional().or(z.literal("")),
+  province: z.string().trim().optional().or(z.literal("")),
+  city: z.string().trim().optional().or(z.literal("")),
+  district: z.string().trim().optional().or(z.literal("")),
+  postal_code: z.string().trim().optional().or(z.literal("")),
   note: z.string().optional(),
   payment_method: z.string().min(1, "Pilih metode pembayaran"),
-  shipping_method: z.string().min(1, "Pilih metode pengiriman"),
+  shipping_method: z.string().min(1, "Pilih metode pengiriman").optional().default("digital"),
 });
 
 export const productSchema = z.object({

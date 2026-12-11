@@ -36,6 +36,11 @@ yarn-error.log*
 # vercel
 .vercel
 
+# neon & clerk local links
+.neon
+.clerk
+
 # typescript
 *.tsbuildinfo
 next-env.d.ts
+.neon

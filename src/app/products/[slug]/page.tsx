@@ -1,35 +1,166 @@
 import Image from "next/image";
+import Link from "next/link";
 import { notFound } from "next/navigation";
-import { BadgeCheck, Truck } from "lucide-react";
-import { AddToCartButton } from "@/components/products/add-to-cart-button";
+import { ChevronRight, MessageSquareText, ShieldCheck, Star, Store, Zap } from "lucide-react";
+import { ProductDetailTabs } from "@/components/products/product-detail-tabs";
+import { ProductPurchasePanel, ProductShareBar } from "@/components/products/product-purchase-panel";
 import { RecommendedProducts } from "@/components/products/recommended-products";
-import { formatRupiah } from "@/lib/format";
-import { isValidImageUrl } from "@/lib/image";
-import { getProductBySlug } from "@/lib/actions/store";
+import { getProductBySlug } from "@/lib/store-queries";
+import { isValidImageUrl, resolveProductImage } from "@/lib/image";
+import { getSiteSettings } from "@/lib/settings";
+import { whatsappUrl } from "@/lib/whatsapp";
 
 export default async function ProductDetailPage({ params }: { params: Promise<{ slug: string }> }) {
   const { slug } = await params;
-  const product = await getProductBySlug(slug);
+  const [product, settings] = await Promise.all([getProductBySlug(slug), getSiteSettings()]);
   if (!product) notFound();
-  const imageUrl = isValidImageUrl(product.image_url) ? product.image_url : null;
+
+  const imageSrc = resolveProductImage(product);
+  const logoSrc = isValidImageUrl(settings.logoUrl) ? settings.logoUrl : "/images/crestt-logo.png";
+  const brandName = settings.brandText || "Crestt Digital";
+  const waHref = whatsappUrl(`Halo admin ${brandName}, saya mau tanya produk ${product.name}.`, settings.adminWhatsApp);
 
   return (
-    <section className="section-shell py-8">
-      <div className="grid gap-6 lg:grid-cols-2">
-        <div className="market-card overflow-hidden rounded-lg bg-white p-3">
-          {imageUrl ? <Image src={imageUrl} alt={product.name} width={900} height={700} unoptimized className="h-[28rem] w-full rounded object-cover" /> : <div className="flex h-[28rem] items-center justify-center rounded bg-gradient-to-br from-[#CFE5FF] to-[#D9E2FC] text-7xl font-black text-[#307FE2]/30">TDM</div>}
-        </div>
-        <div className="market-card rounded-lg bg-white p-6">
-          <div className="flex flex-wrap gap-2 text-xs"><span className="rounded bg-[#EAF2FC] px-2 py-1 text-[#1B1B1B]">{product.categories?.name}</span>{product.badge && <span className="rounded bg-[#F46200] px-2 py-1 font-bold text-white">{product.badge}</span>}</div>
-          <h1 className="mt-4 text-3xl font-black text-[#1B1B1B]">{product.name}</h1>
-          <div className="mt-4 flex items-end gap-3"><p className="text-3xl font-black text-[#F46200]">{formatRupiah(product.price)}</p>{product.compare_at_price && <p className="text-base text-[#909090] line-through">{formatRupiah(product.compare_at_price)}</p>}</div>
-          <p className="mt-5 leading-7 text-[#474747]">{product.description}</p>
-          <div className="mt-5 grid gap-3">{product.benefits?.map((benefit) => <div key={benefit} className="flex gap-3 text-[#1B1B1B]"><BadgeCheck className="shrink-0 text-[#307FE2]" /> {benefit}</div>)}</div>
-          <div className="mt-5 rounded-lg bg-[#EAF2FC] p-4 text-sm text-[#474747]"><Truck className="mb-3 text-[#307FE2]" /><p>Jenis produk: {product.product_type === "digital" ? "Digital" : "Fisik"}</p><p>Berat: {product.product_type === "physical" ? `${product.weight ?? 0} gram` : "Tanpa ongkir"}</p><p>Estimasi: {product.product_type === "digital" ? "Dikirim manual via WhatsApp" : "2-5 hari kerja"}</p></div>
-          <div className="mt-6 flex flex-wrap gap-3"><AddToCartButton product={product} /><AddToCartButton product={product} buyNow /></div>
+    <section className="section-shell py-6">
+      {/* Breadcrumb */}
+      <nav aria-label="Breadcrumb" className="mb-4 flex flex-wrap items-center gap-1.5 text-xs text-[#64748B]">
+        <Link href="/" className="hover:text-[#1B2CC1]">
+          Beranda
+        </Link>
+        <ChevronRight size={13} />
+        <Link href="/products" className="hover:text-[#1B2CC1]">
+          Katalog
+        </Link>
+        {product.categories && (
+          <>
+            <ChevronRight size={13} />
+            <Link
+              href={`/products?category=${encodeURIComponent(product.categories.slug)}`}
+              className="hover:text-[#1B2CC1]"
+            >
+              {product.categories.name}
+            </Link>
+          </>
+        )}
+        <ChevronRight size={13} />
+        <span className="font-semibold text-[#1B1C1C]">{product.name}</span>
+      </nav>
+
+      {/* Main Product Hero Card */}
+      <div className="rounded-2xl border border-[#E5E7EB] bg-white p-5 shadow-[0_1px_2px_rgba(15,23,42,0.03)] lg:p-7">
+        <div className="grid gap-8 lg:grid-cols-[420px_1fr]">
+          {/* Left Media Column */}
+          <div>
+            <div className="relative aspect-square overflow-hidden rounded-xl border border-[#EAECEF] bg-[#F8F9FC]">
+              <div className="absolute left-3 top-3 z-10 flex flex-col gap-1.5">
+                <span className="inline-flex w-fit items-center gap-1 rounded-md bg-[#16A34A] px-2.5 py-1 text-[11px] font-bold text-white shadow-xs">
+                  <Zap size={12} className="fill-current" />
+                  {product.product_type === "digital" ? "Digital Instan" : "Produk Fisik"}
+                </span>
+                <span className="inline-flex w-fit items-center gap-1 rounded-md bg-[#1B2CC1] px-2.5 py-1 text-[11px] font-bold text-white shadow-xs">
+                  <ShieldCheck size={12} />
+                  {product.product_type === "digital" ? "Garansi 14 Hari" : "Garansi Aman"}
+                </span>
+              </div>
+
+              <span className="absolute right-3 top-3 z-10 inline-flex items-center gap-1 rounded-md border border-[#E5E7EB] bg-white/95 px-2.5 py-1 text-[11px] font-semibold text-[#1B2CC1] shadow-xs">
+                {product.categories?.name ?? "Produk"}
+              </span>
+
+              <Image
+                src={imageSrc}
+                alt={product.name}
+                width={800}
+                height={800}
+                priority
+                unoptimized
+                className="h-full w-full object-cover"
+              />
+            </div>
+
+            <ProductShareBar productName={product.name} />
+          </div>
+
+          {/* Right Info & Purchase Column */}
+          <ProductPurchasePanel product={product} adminWhatsApp={settings.adminWhatsApp} />
         </div>
       </div>
-      <RecommendedProducts productId={product.id} categoryId={product.category_id} />
+
+      {/* Official Store Strip Card (Exact Moonpedia frame_15/16 strip) */}
+      <div className="mt-4 flex flex-wrap items-center justify-between gap-4 rounded-2xl border border-[#E5E7EB] bg-white px-5 py-4 shadow-[0_1px_2px_rgba(15,23,42,0.03)]">
+        <div className="flex items-center gap-3.5">
+          <div className="h-12 w-12 overflow-hidden rounded-full border border-[#E5E7EB] bg-white p-1.5">
+            <Image
+              src={logoSrc}
+              alt={brandName}
+              width={48}
+              height={48}
+              unoptimized
+              className="h-full w-full object-contain"
+            />
+          </div>
+          <div>
+            <div className="flex flex-wrap items-center gap-2">
+              <p className="text-sm font-extrabold text-[#1B1C1C]">{brandName}</p>
+              <span className="inline-flex items-center gap-1 rounded-full bg-[#ECFDF5] px-2 py-0.5 text-[10px] font-bold text-[#15803D]">
+                <ShieldCheck size={11} />
+                Official Store
+              </span>
+            </div>
+            <p className="mt-0.5 text-xs text-[#64748B]">Aktif setiap hari · Respon cepat via WhatsApp · Indonesia</p>
+          </div>
+        </div>
+
+        <div className="flex flex-wrap items-center gap-6 text-xs">
+          <div>
+            <p className="text-[#94A3B8]">Rating Toko</p>
+            <p className="mt-0.5 flex items-center gap-1 font-bold text-[#1B1C1C]">
+              <Star size={12} className="fill-[#F59E0B] text-[#F59E0B]" />
+              5.0
+            </p>
+          </div>
+          <div>
+            <p className="text-[#94A3B8]">Tipe Pengiriman</p>
+            <p className="mt-0.5 font-bold text-[#16A34A]">
+              {product.product_type === "digital" ? "Redeem Token" : "Ekspedisi"}
+            </p>
+          </div>
+          <div>
+            <p className="text-[#94A3B8]">Status Toko</p>
+            <p className="mt-0.5 font-bold text-[#1B1C1C]">Merchant Aktif</p>
+          </div>
+        </div>
+
+        <div className="flex items-center gap-2">
+          <a
+            href={waHref}
+            target="_blank"
+            rel="noreferrer"
+            className="pressable inline-flex h-10 items-center gap-1.5 rounded-xl border border-[#E5E7EB] bg-white px-4 text-xs font-bold text-[#1B1C1C] hover:border-[#1B2CC1]/40 hover:text-[#1B2CC1]"
+          >
+            <MessageSquareText size={14} />
+            <span>Chat Penjual</span>
+          </a>
+          <Link
+            href="/products"
+            className="pressable inline-flex h-10 items-center gap-1.5 rounded-xl bg-[#1B2CC1] px-4 text-xs font-bold text-white hover:bg-[#16239E]"
+          >
+            <Store size={14} />
+            <span>Kunjungi Katalog</span>
+          </Link>
+        </div>
+      </div>
+
+      {/* Tabs Card */}
+      <ProductDetailTabs product={product} />
+
+      {/* Related Products */}
+      <RecommendedProducts
+        productId={product.id}
+        categoryId={product.category_id}
+        title={product.categories?.name ? `Produk Serupa di Kategori ${product.categories.name}` : "Produk Serupa Pilihan"}
+        subtitle="Pilihan produk digital & setup terlaris dengan garansi resmi"
+      />
     </section>
   );
 }

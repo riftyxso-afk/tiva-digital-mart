@@ -1,37 +1,105 @@
 import Image from "next/image";
 import Link from "next/link";
-import { Star } from "lucide-react";
+import { ShieldCheck, Star, Store, Zap } from "lucide-react";
+import { resolveProductImage } from "@/lib/image";
 import { formatRupiah } from "@/lib/format";
-import { isValidImageUrl } from "@/lib/image";
 import type { Product } from "@/types/store";
 import { AddToCartButton } from "./add-to-cart-button";
 
 export function ProductCard({ product }: { product: Product }) {
-  const discount = product.compare_at_price ? Math.max(1, Math.round((1 - product.price / product.compare_at_price) * 100)) : null;
-  const imageUrl = isValidImageUrl(product.image_url) ? product.image_url : null;
+  const hasDiscount = Boolean(product.compare_at_price && product.compare_at_price > product.price);
+  const discount = hasDiscount
+    ? Math.max(1, Math.round((1 - product.price / (product.compare_at_price as number)) * 100))
+    : null;
+  const imageSrc = resolveProductImage(product);
+  const isFeatured = Boolean(
+    product.badge && ["best seller", "terlaris", "creator pick"].includes(product.badge.toLowerCase()),
+  );
 
   return (
-    <div className="market-card group overflow-hidden rounded-lg bg-white text-[#1B1B1B] transition hover:-translate-y-0.5">
-      <Link href={`/products/${product.slug}`} className="relative block overflow-hidden bg-[#EAF2FC]">
-        {discount && <span className="absolute left-2 top-2 z-10 rounded bg-[#E42B2B] px-2 py-1 text-xs font-bold text-white">-{discount}%</span>}
-        {imageUrl ? <Image src={imageUrl} alt={product.name} width={600} height={450} unoptimized className="h-40 w-full object-cover transition group-hover:scale-105 sm:h-52" /> : <div className="flex h-40 items-center justify-center bg-gradient-to-br from-[#CFE5FF] to-[#D9E2FC] text-4xl font-black text-[#307FE2]/30 sm:h-52">TDM</div>}
+    <article className="mp-card-hover group flex h-full flex-col overflow-hidden rounded-xl border border-[#EAECEF] bg-white">
+      <Link
+        href={`/products/${product.slug}`}
+        className="relative block aspect-square w-full overflow-hidden bg-[#F4F6FA]"
+      >
+        {discount ? (
+          <span className="absolute left-2 top-2 z-10 rounded-md bg-[#DC2626] px-2 py-0.5 text-[11px] font-bold text-white shadow-xs tabular-nums">
+            -{discount}%
+          </span>
+        ) : product.badge ? (
+          <span className="absolute left-2 top-2 z-10 rounded-md border border-[#E5E7EB]/80 bg-white/95 px-2 py-0.5 text-[10px] font-semibold text-[#1B1C1C] shadow-xs">
+            {product.badge}
+          </span>
+        ) : null}
+
+        {discount && product.badge && (
+          <span className="absolute right-2 top-2 z-10 rounded-md border border-[#E5E7EB]/80 bg-white/95 px-1.5 py-0.5 text-[10px] font-semibold text-[#434653] shadow-xs">
+            {product.badge}
+          </span>
+        )}
+
+        <Image
+          src={imageSrc}
+          alt={product.name}
+          width={480}
+          height={480}
+          unoptimized
+          className="h-full w-full object-cover transition-transform duration-300 group-hover:scale-[1.04]"
+        />
+
+        <span className="absolute bottom-2 right-2 z-10 inline-flex items-center gap-1 rounded-md bg-[#181C24]/90 px-2 py-0.5 text-[10px] font-bold text-white backdrop-blur-xs">
+          <Zap size={10} className="fill-current" />
+          {product.product_type === "digital" ? "Auto" : "Fisik"}
+        </span>
       </Link>
-      <div className="p-3">
-        <div className="mb-2 flex items-center justify-between gap-2 text-xs">
-          <span className="rounded bg-[#EAF2FC] px-2 py-1 text-[#1B1B1B]">{product.categories?.name ?? "Produk"}</span>
-          {product.badge && <span className="rounded bg-[#F46200] px-2 py-1 font-bold text-white">{product.badge}</span>}
+
+      <div className="flex flex-1 flex-col p-3">
+        <Link
+          href={`/products/${product.slug}`}
+          className="line-clamp-2 min-h-[36px] text-[13px] font-semibold leading-[1.38] text-[#1B1C1C] transition-colors group-hover:text-[#1B2CC1]"
+        >
+          {product.name}
+        </Link>
+
+        <div className="mt-2 flex flex-wrap items-baseline gap-1.5">
+          <p className="text-[15px] font-extrabold text-[#1B2CC1] tabular-nums">{formatRupiah(product.price)}</p>
+          {hasDiscount && (
+            <p className="text-[11px] text-[#94A3B8] line-through tabular-nums">
+              {formatRupiah(product.compare_at_price as number)}
+            </p>
+          )}
         </div>
-        <Link href={`/products/${product.slug}`} className="line-clamp-2 min-h-10 text-sm font-bold leading-5 text-[#1B1B1B] hover:text-[#307FE2]">{product.name}</Link>
-        <div className="mt-2 flex items-center gap-1 text-[#F46200]"><Star size={14} fill="currentColor" /> <span className="text-xs text-[#474747]">4.9 Terjual 100+</span></div>
-        <div className="mt-2">
-          <p className="text-base font-black text-[#F46200]">{formatRupiah(product.price)}</p>
-          {product.compare_at_price && <p className="text-xs text-[#909090] line-through">{formatRupiah(product.compare_at_price)}</p>}
+
+        <div className="mt-1.5 flex items-center gap-1 text-[11px] font-medium text-[#16A34A]">
+          <ShieldCheck size={12} className="shrink-0" />
+          <span>{product.product_type === "digital" ? "Garansi 14 Hari" : "Garansi Aman"}</span>
         </div>
-        <div className="mt-3 grid gap-2 sm:grid-cols-2">
-          <Link href={`/products/${product.slug}`} className="flex min-h-11 items-center justify-center rounded border border-[#E5E7EB] px-3 py-2 text-center text-xs font-bold text-[#307FE2] hover:bg-[#EAF2FC]">Detail</Link>
-          <AddToCartButton product={product} />
+
+        <div className="mt-1 flex items-center gap-1 text-[11px] text-[#64748B]">
+          <Store size={11} className="shrink-0 text-[#94A3B8]" />
+          <span className="truncate">{product.categories?.name ?? "Crestt Official"}</span>
+        </div>
+
+        <div className="mt-auto flex items-center justify-between gap-2 border-t border-[#F1F5F9] pt-2.5 mt-2.5">
+          {isFeatured ? (
+            <span className="inline-flex items-center gap-1 text-[11px] font-semibold text-[#434653] tabular-nums">
+              <Star size={12} className="fill-[#F59E0B] text-[#F59E0B]" />
+              5.0
+            </span>
+          ) : (
+            <span className="rounded bg-[#ECFDF5] px-1.5 py-0.5 text-[10px] font-semibold text-[#15803D]">
+              Baru
+            </span>
+          )}
+
+          <div className="flex items-center gap-1.5">
+            <span className="text-[11px] text-[#64748B] tabular-nums">
+              {product.stock > 50 ? "Ready" : `Stok ${product.stock}`}
+            </span>
+            <AddToCartButton product={product} variant="icon" />
+          </div>
         </div>
       </div>
-    </div>
+    </article>
   );
 }

@@ -2,146 +2,353 @@
 
 import { revalidatePath } from "next/cache";
 import { redirect } from "next/navigation";
+import { autoAssignInventoryForOrder } from "@/lib/actions/delivery";
+import { requireAdmin } from "@/lib/auth";
+import { isUuid, query, queryOne, toIsoString } from "@/lib/db";
+import { imageFileToDataUrl } from "@/lib/image";
 import { createRedeemTokenForOrder } from "@/lib/redeem";
-import { createClient } from "@/lib/supabase/server";
 import { categorySchema, productSchema } from "@/lib/validations";
+import type { Category, OrderDelivery, Product, RedeemToken } from "@/types/store";
 
-const nullableNumber = (value: unknown) => value === "" || value == null ? null : Number(value);
-const nullableString = (value: unknown) => value === "" || value == null ? null : String(value);
-const MAX_IMAGE_SIZE = 5 * 1024 * 1024;
+const nullableNumber = (value: unknown) => (value === "" || value == null ? null : Number(value));
+const nullableString = (value: unknown) =>
+  value === "" || value == null ? null : String(value).trim() || null;
 
-function safeStorageName(fileName: string) {
-  const extension = fileName.split(".").pop()?.toLowerCase().replace(/[^a-z0-9]/g, "") || "jpg";
-  const base = fileName.replace(/\.[^.]+$/, "").toLowerCase().replace(/[^a-z0-9]+/g, "-").replace(/(^-|-$)/g, "") || "product";
-  return `${Date.now()}-${crypto.randomUUID()}-${base}.${extension}`;
-}
+export async function upsertProductAction(
+  formData: FormData,
+): Promise<{ ok: true; product: Product } | { ok: false; error: string } | void> {
+  await requireAdmin();
 
-export async function loginAction(formData: FormData) {
-  const supabase = await createClient();
-  const email = String(formData.get("email"));
-  const password = String(formData.get("password"));
-  const { error } = await supabase.auth.signInWithPassword({ email, password });
-  if (error) return { error: error.message };
-  redirect("/admin");
-}
-
-export async function logoutAction() {
-  const supabase = await createClient();
-  await supabase.auth.signOut();
-  redirect("/admin/login");
-}
-
-export async function upsertProductAction(formData: FormData) {
+  const inline = formData.get("inline") === "1";
   const parsed = productSchema.safeParse({
     ...Object.fromEntries(formData.entries()),
     is_active: formData.get("is_active") === "on",
   });
-  if (!parsed.success) throw new Error("Data produk belum valid.");
-  const supabase = await createClient();
+
+  if (!parsed.success) {
+    if (inline) return { ok: false, error: "Data produk belum valid. Pastikan kategori & kolom wajib diisi." };
+    throw new Error("Data produk belum valid.");
+  }
+
   const id = formData.get("id")?.toString();
   const imageFile = formData.get("image_file");
   let imageUrl = nullableString(parsed.data.image_url);
 
   if (imageFile instanceof File && imageFile.size > 0) {
-    if (!imageFile.type.startsWith("image/")) throw new Error("File harus berupa gambar.");
-    if (imageFile.size > MAX_IMAGE_SIZE) throw new Error("Ukuran gambar maksimal 5 MB.");
-
-    const path = `products/${safeStorageName(imageFile.name)}`;
-    const { error: uploadError } = await supabase.storage.from("product-images").upload(path, imageFile, {
-      contentType: imageFile.type,
-      upsert: false,
-    });
-    if (uploadError) throw new Error(uploadError.message);
-
-    const { data } = supabase.storage.from("product-images").getPublicUrl(path);
-    imageUrl = data.publicUrl;
+    try {
+      imageUrl = await imageFileToDataUrl(imageFile, 2 * 1024 * 1024);
+    } catch (error) {
+      const msg = error instanceof Error ? error.message : "Upload gambar gagal.";
+      if (inline) return { ok: false, error: msg };
+      throw new Error(msg);
+    }
   }
 
-  const payload = {
-    ...parsed.data,
-    compare_at_price: nullableNumber(parsed.data.compare_at_price),
-    cost_price: nullableNumber(parsed.data.cost_price),
-    weight: nullableNumber(parsed.data.weight),
-    image_url: imageUrl,
-    badge: nullableString(parsed.data.badge),
-    supplier_link: nullableString(parsed.data.supplier_link),
-    digital_file_link: nullableString(parsed.data.digital_file_link),
-    digital_delivery_note: nullableString(parsed.data.digital_delivery_note),
-    benefits: parsed.data.benefits?.split("\n").map((item) => item.trim()).filter(Boolean) ?? [],
-  };
-  const result = id ? await supabase.from("products").update(payload).eq("id", id) : await supabase.from("products").insert(payload);
-  if (result.error) throw new Error(result.error.message);
-  revalidatePath("/admin/products");
+  const benefits =
+    parsed.data.benefits
+      ?.split("\n")
+      .map((item) => item.trim())
+      .filter(Boolean) ?? [];
+
+  const values = [
+    parsed.data.name,
+    parsed.data.slug,
+    parsed.data.category_id,
+    parsed.data.product_type,
+    parsed.data.description,
+    benefits,
+    imageUrl,
+    parsed.data.price,
+    nullableNumber(parsed.data.compare_at_price),
+    nullableNumber(parsed.data.cost_price),
+    parsed.data.stock,
+    nullableNumber(parsed.data.weight),
+    nullableString(parsed.data.badge),
+    nullableString(parsed.data.supplier_link),
+    nullableString(parsed.data.digital_file_link),
+    nullableString(parsed.data.digital_delivery_note),
+    parsed.data.is_active,
+  ];
+
+  try {
+    let savedRow: Record<string, unknown> | null = null;
+    if (isUuid(id)) {
+      savedRow = await queryOne<Record<string, unknown>>(
+        `update products set
+           name = $1,
+           slug = $2,
+           category_id = $3,
+           product_type = $4,
+           description = $5,
+           benefits = $6,
+           image_url = $7,
+           price = $8,
+           compare_at_price = $9,
+           cost_price = $10,
+           stock = $11,
+           weight = $12,
+           badge = $13,
+           supplier_link = $14,
+           digital_file_link = $15,
+           digital_delivery_note = $16,
+           is_active = $17
+         where id = $18
+         returning *`,
+        [...values, id],
+      );
+    } else {
+      savedRow = await queryOne<Record<string, unknown>>(
+        `insert into products (
+           name, slug, category_id, product_type, description, benefits, image_url,
+           price, compare_at_price, cost_price, stock, weight, badge,
+           supplier_link, digital_file_link, digital_delivery_note, is_active
+         ) values (
+           $1, $2, $3, $4, $5, $6, $7,
+           $8, $9, $10, $11, $12, $13,
+           $14, $15, $16, $17
+         )
+         returning *`,
+        values,
+      );
+    }
+
+    if (!savedRow) {
+      throw new Error("Produk gagal disimpan ke database.");
+    }
+
+    const catRow = savedRow.category_id
+      ? await queryOne<Record<string, unknown>>(
+          `select * from categories where id = $1 limit 1`,
+          [savedRow.category_id],
+        )
+      : null;
+
+    revalidatePath("/");
+    revalidatePath("/products");
+    revalidatePath("/admin");
+    revalidatePath("/admin/products");
+
+    if (inline) {
+      const product: Product = {
+        id: String(savedRow.id),
+        name: String(savedRow.name),
+        slug: String(savedRow.slug),
+        category_id: savedRow.category_id ? String(savedRow.category_id) : null,
+        product_type: savedRow.product_type as Product["product_type"],
+        description: savedRow.description ? String(savedRow.description) : null,
+        benefits: Array.isArray(savedRow.benefits) ? (savedRow.benefits as string[]) : [],
+        image_url: savedRow.image_url ? String(savedRow.image_url) : null,
+        price: Number(savedRow.price),
+        compare_at_price: savedRow.compare_at_price != null ? Number(savedRow.compare_at_price) : null,
+        cost_price: savedRow.cost_price != null ? Number(savedRow.cost_price) : null,
+        stock: Number(savedRow.stock ?? 0),
+        weight: savedRow.weight != null ? Number(savedRow.weight) : null,
+        badge: savedRow.badge ? String(savedRow.badge) : null,
+        supplier_link: savedRow.supplier_link ? String(savedRow.supplier_link) : null,
+        digital_file_link: savedRow.digital_file_link ? String(savedRow.digital_file_link) : null,
+        digital_file_url: savedRow.digital_file_url ? String(savedRow.digital_file_url) : null,
+        digital_delivery_note: savedRow.digital_delivery_note ? String(savedRow.digital_delivery_note) : null,
+        is_active: Boolean(savedRow.is_active),
+        created_at: toIsoString(savedRow.created_at),
+        updated_at: toIsoString(savedRow.updated_at),
+        categories: catRow
+          ? {
+              id: String(catRow.id),
+              name: String(catRow.name),
+              slug: String(catRow.slug),
+              description: catRow.description ? String(catRow.description) : null,
+              created_at: toIsoString(catRow.created_at),
+            }
+          : null,
+      };
+      return { ok: true, product };
+    }
+  } catch (error) {
+    const msg = error instanceof Error ? error.message : "Gagal menyimpan produk.";
+    if (inline) return { ok: false, error: msg };
+    throw error;
+  }
+
   redirect("/admin/products");
 }
 
 export async function deleteProductAction(formData: FormData) {
-  const supabase = await createClient();
-  await supabase.from("products").delete().eq("id", String(formData.get("id")));
+  await requireAdmin();
+  const id = String(formData.get("id") ?? "");
+  if (!isUuid(id)) throw new Error("ID produk tidak valid.");
+  await query(`delete from products where id = $1`, [id]);
+  revalidatePath("/");
+  revalidatePath("/products");
+  revalidatePath("/admin");
   revalidatePath("/admin/products");
 }
 
 export async function toggleProductAction(formData: FormData) {
-  const supabase = await createClient();
-  await supabase.from("products").update({ is_active: formData.get("is_active") !== "true" }).eq("id", String(formData.get("id")));
+  await requireAdmin();
+  const id = String(formData.get("id") ?? "");
+  if (!isUuid(id)) throw new Error("ID produk tidak valid.");
+  const nextActive = formData.get("is_active") !== "true";
+  await query(`update products set is_active = $1 where id = $2`, [nextActive, id]);
+  revalidatePath("/");
+  revalidatePath("/products");
   revalidatePath("/admin/products");
 }
 
-export async function upsertCategoryAction(formData: FormData) {
+export async function upsertCategoryAction(
+  formData: FormData,
+): Promise<{ ok: true; category: Category } | void> {
+  await requireAdmin();
+  const inline = formData.get("inline") === "1";
   const parsed = categorySchema.safeParse(Object.fromEntries(formData.entries()));
   if (!parsed.success) throw new Error("Data kategori belum valid.");
-  const supabase = await createClient();
   const id = formData.get("id")?.toString();
-  const payload = { ...parsed.data, description: parsed.data.description || null };
-  const result = id ? await supabase.from("categories").update(payload).eq("id", id) : await supabase.from("categories").insert(payload);
-  if (result.error) throw new Error(result.error.message);
+  const description = parsed.data.description?.trim() || null;
+
+  const row = isUuid(id)
+    ? await queryOne<Record<string, unknown>>(
+        `update categories set name = $1, slug = $2, description = $3 where id = $4 returning *`,
+        [parsed.data.name, parsed.data.slug, description, id],
+      )
+    : await queryOne<Record<string, unknown>>(
+        `insert into categories (name, slug, description) values ($1, $2, $3) returning *`,
+        [parsed.data.name, parsed.data.slug, description],
+      );
+
+  if (!row) throw new Error("Kategori gagal disimpan.");
+
+  revalidatePath("/");
+  revalidatePath("/products");
   revalidatePath("/admin/categories");
+  revalidatePath("/admin/products");
+
+  if (inline) {
+    return {
+      ok: true,
+      category: {
+        id: String(row.id),
+        name: String(row.name),
+        slug: String(row.slug),
+        description: row.description ? String(row.description) : null,
+        created_at: toIsoString(row.created_at),
+      },
+    };
+  }
 }
 
 export async function deleteCategoryAction(formData: FormData) {
-  const supabase = await createClient();
-  await supabase.from("categories").delete().eq("id", String(formData.get("id")));
+  await requireAdmin();
+  const id = String(formData.get("id") ?? "");
+  if (!isUuid(id)) throw new Error("ID kategori tidak valid.");
+  await query(`delete from categories where id = $1`, [id]);
+  revalidatePath("/");
+  revalidatePath("/products");
   revalidatePath("/admin/categories");
+  revalidatePath("/admin/products");
 }
 
 export async function updateOrderAction(formData: FormData) {
-  const supabase = await createClient();
-  await supabase.from("orders").update({
-    payment_status: String(formData.get("payment_status")),
-    order_status: String(formData.get("order_status")),
-    tracking_number: nullableString(formData.get("tracking_number")),
-  }).eq("id", String(formData.get("id")));
+  await requireAdmin();
+  const id = String(formData.get("id") ?? "");
+  if (!isUuid(id)) throw new Error("ID order tidak valid.");
+  const paymentStatus = String(formData.get("payment_status"));
+  const orderStatus = String(formData.get("order_status"));
+  const trackingNumber = nullableString(formData.get("tracking_number"));
+
+  await query(
+    `update orders
+     set payment_status = $1,
+         order_status = $2,
+         tracking_number = $3,
+         paid_at = case when $1 = 'paid' and paid_at is null then now() else paid_at end
+     where id = $4`,
+    [paymentStatus, orderStatus, trackingNumber, id],
+  );
+  revalidatePath("/admin");
   revalidatePath("/admin/orders");
+  revalidatePath(`/order/${id}`);
 }
 
-export async function approvePaymentAction(formData: FormData) {
-  const supabase = await createClient();
-  const { data: userData } = await supabase.auth.getUser();
-  if (!userData.user) throw new Error("Admin belum login.");
-  const orderId = String(formData.get("id"));
-  const now = new Date().toISOString();
-  const { error } = await supabase.from("orders").update({
-    payment_status: "paid",
-    order_status: "approved",
-    approved_by: userData.user.id,
-    approved_at: now,
-  }).eq("id", orderId);
-  if (error) throw new Error(error.message);
-  await createRedeemTokenForOrder(orderId);
+export async function approvePaymentAction(
+  formData: FormData,
+): Promise<{ ok: true; token: RedeemToken; deliveries: OrderDelivery[] }> {
+  const admin = await requireAdmin();
+  const orderId = String(formData.get("id") ?? "");
+  if (!isUuid(orderId)) throw new Error("ID order tidak valid.");
+
+  const orderRow = await queryOne<{
+    id: string;
+    customer_phone: string;
+    total: number;
+    payment_status: string;
+  }>(`select id, customer_phone, total, payment_status from orders where id = $1 limit 1`, [orderId]);
+  if (!orderRow) throw new Error("Order tidak ditemukan.");
+
+  await query(
+    `update orders
+     set payment_status = 'paid',
+         order_status = 'approved',
+         approved_by = $1,
+         approved_at = now(),
+         paid_at = coalesce(paid_at, now())
+     where id = $2`,
+    [admin.userId, orderId],
+  );
+
+  // Update CRM customer total_spent if transitioning into paid
+  if (orderRow.payment_status !== "paid") {
+    await query(
+      `update crm_customers
+       set total_spent = total_spent + $1,
+           segment = case
+             when total_spent + $1 >= 500000 or total_orders >= 4 then 'vip'
+             when total_orders >= 2 then 'repeat'
+             else segment
+           end
+       where phone = $2`,
+      [Number(orderRow.total), orderRow.customer_phone],
+    );
+  }
+
+  const [token, deliveries] = await Promise.all([
+    createRedeemTokenForOrder(orderId),
+    autoAssignInventoryForOrder(orderId, admin.userId),
+  ]);
+  revalidatePath("/admin");
   revalidatePath("/admin/orders");
+  revalidatePath("/admin/crm");
+  revalidatePath("/admin/products");
   revalidatePath(`/order/${orderId}`);
+
+  return {
+    ok: true,
+    token: {
+      id: token.id,
+      token: token.token,
+      order_id: token.order_id,
+      product_id: token.product_id,
+      status: token.status,
+      is_used: token.is_used,
+      used_at: token.used_at,
+      expires_at: token.expires_at,
+      created_at: token.created_at,
+    },
+    deliveries,
+  };
 }
 
 export async function rejectPaymentAction(formData: FormData) {
-  const supabase = await createClient();
-  const { data: userData } = await supabase.auth.getUser();
-  if (!userData.user) throw new Error("Admin belum login.");
-  const orderId = String(formData.get("id"));
-  const { error } = await supabase.from("orders").update({
-    payment_status: "rejected",
-    order_status: "payment_rejected",
-  }).eq("id", orderId);
-  if (error) throw new Error(error.message);
+  await requireAdmin();
+  const orderId = String(formData.get("id") ?? "");
+  if (!isUuid(orderId)) throw new Error("ID order tidak valid.");
+
+  await query(
+    `update orders
+     set payment_status = 'rejected',
+         order_status = 'payment_rejected'
+     where id = $1`,
+    [orderId],
+  );
+  revalidatePath("/admin");
   revalidatePath("/admin/orders");
   revalidatePath(`/order/${orderId}`);
 }

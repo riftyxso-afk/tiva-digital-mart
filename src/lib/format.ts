@@ -25,10 +25,20 @@ export const paymentStatusLabel: Record<string, string> = {
 export const orderStatusLabel: Record<string, string> = {
   pending: "Pending",
   waiting_payment: "Menunggu Pembayaran",
+  waiting_verification: "Menunggu Verifikasi Bukti TF",
   approved: "Pembayaran Approved",
   payment_rejected: "Pembayaran Ditolak",
   processing: "Diproses",
   shipped: "Dikirim",
   completed: "Selesai",
   cancelled: "Dibatalkan",
+};
+
+export const paymentMethodLabel: Record<string, string> = {
+  qris: "QRIS",
+  gopay: "GoPay",
+  shopeepay: "ShopeePay",
+  dana: "DANA",
+  ovo: "OVO",
+  transfer_bank: "Transfer Bank",
 };

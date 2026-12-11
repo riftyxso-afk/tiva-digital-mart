@@ -1,4 +1,4 @@
-import { createHash } from "crypto";
+import { createHash, timingSafeEqual } from "crypto";
 
 type DuitkuItem = {
   name: string;
@@ -68,10 +68,20 @@ export function getDuitkuConfig() {
 }
 
 export function verifyDuitkuCallback(payload: DuitkuCallbackPayload) {
-  const { merchantCode, apiKey } = getDuitkuConfig();
+  let merchantCode: string;
+  let apiKey: string;
+  try {
+    ({ merchantCode, apiKey } = getDuitkuConfig());
+  } catch {
+    return false;
+  }
   if (!payload.amount || !payload.merchantOrderId || !payload.signature) return false;
+  if (payload.merchantCode && payload.merchantCode !== merchantCode) return false;
   const expected = md5(`${merchantCode}${payload.amount}${payload.merchantOrderId}${apiKey}`);
-  return expected.toLowerCase() === payload.signature.toLowerCase();
+  const a = Buffer.from(expected.toLowerCase());
+  const b = Buffer.from(String(payload.signature).toLowerCase());
+  if (a.length !== b.length) return false;
+  return timingSafeEqual(a, b);
 }
 
 export function mapDuitkuPaymentStatus(resultCode?: string) {
@@ -84,14 +94,14 @@ export async function createDuitkuTransaction(input: CreateDuitkuTransactionInpu
   const { merchantCode, apiKey, baseUrl, appUrl } = getDuitkuConfig();
   const paymentAmount = Math.round(input.amount);
   const signature = md5(`${merchantCode}${input.orderNumber}${paymentAmount}${apiKey}`);
-  const email = input.customerEmail || `customer-${input.orderNumber.toLowerCase()}@tivadigitalmart.local`;
+  const email = input.customerEmail || `customer-${input.orderNumber.toLowerCase()}@cresttdigital.local`;
 
   const payload = {
     merchantCode,
     paymentAmount,
     paymentMethod: duitkuPaymentCodes[input.paymentMethod] ?? "SP",
     merchantOrderId: input.orderNumber,
-    productDetails: "Pesanan Tiva Digital Mart",
+    productDetails: "Pesanan Crestt Digital",
     customerVaName: input.customerName,
     email,
     phoneNumber: input.customerPhone,

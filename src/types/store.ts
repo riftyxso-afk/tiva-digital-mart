@@ -6,6 +6,8 @@ export type Category = {
   created_at: string;
 };
 
+export type DeliveryFormat = "link" | "account_credentials" | "txt_file";
+
 export type Product = {
   id: string;
   name: string;
@@ -25,10 +27,43 @@ export type Product = {
   digital_file_link: string | null;
   digital_file_url?: string | null;
   digital_delivery_note: string | null;
+  delivery_format?: DeliveryFormat;
+  delivery_file_name?: string | null;
+  delivery_file_content?: string | null;
   is_active: boolean;
   created_at: string;
   updated_at: string;
   categories?: Category | null;
+};
+
+export type ProductInventoryItem = {
+  id: string;
+  product_id: string;
+  account_email: string;
+  account_password: string;
+  two_factor_secret: string | null;
+  extra_note: string | null;
+  raw_line: string | null;
+  status: "available" | "assigned" | "revoked";
+  order_id: string | null;
+  assigned_at: string | null;
+  created_at: string;
+};
+
+export type OrderDelivery = {
+  id: string;
+  order_id: string;
+  product_id: string | null;
+  product_name: string;
+  delivery_type: "account" | "txt_file" | "link";
+  account_email: string | null;
+  account_password: string | null;
+  two_factor_secret: string | null;
+  extra_note: string | null;
+  txt_file_name: string | null;
+  txt_file_content: string | null;
+  delivered_by: string | null;
+  delivered_at: string;
 };
 
 export type CartItem = {
@@ -61,19 +96,31 @@ export type Order = {
   admin_fee: number;
   total: number;
   payment_status: "pending" | "paid" | "failed" | "refunded" | "rejected";
-  order_status: "pending" | "waiting_payment" | "approved" | "payment_rejected" | "processing" | "shipped" | "completed" | "cancelled";
+  order_status:
+    | "pending"
+    | "waiting_payment"
+    | "waiting_verification"
+    | "approved"
+    | "payment_rejected"
+    | "processing"
+    | "shipped"
+    | "completed"
+    | "cancelled";
   tracking_number: string | null;
   duitku_reference: string | null;
   duitku_payment_url: string | null;
   duitku_va_number: string | null;
   paid_at: string | null;
   payment_proof_url: string | null;
+  payment_proof_note?: string | null;
+  payment_proof_submitted_at?: string | null;
   approved_by: string | null;
   approved_at: string | null;
   created_at: string;
   updated_at: string;
   order_items?: OrderItem[];
   redeem_tokens?: RedeemToken[];
+  order_deliveries?: OrderDelivery[];
 };
 
 export type RedeemToken = {
@@ -111,6 +158,14 @@ export type SiteSettings = {
   accountName: string;
   ewalletName: string;
   ewalletNumber: string;
+  gopayNumber: string;
+  gopayName: string;
+  shopeepayNumber: string;
+  shopeepayName: string;
+  danaNumber: string;
+  danaName: string;
+  ovoNumber: string;
+  ovoName: string;
 };
 
 export type PromoPopup = {
@@ -120,6 +175,10 @@ export type PromoPopup = {
   image_url: string | null;
   cta_label: string | null;
   cta_url: string | null;
+  popup_type: "promo" | "announcement";
+  highlight_text: string | null;
+  cta_prefix: string | null;
+  display_mode: "card" | "poster";
   is_active: boolean;
   starts_at: string | null;
   ends_at: string | null;
@@ -152,5 +211,61 @@ export type ShareProof = {
   status: "pending" | "approved" | "rejected";
   approved_by: string | null;
   approved_at: string | null;
+  created_at: string;
+};
+
+export type CrmSegment = "vip" | "repeat" | "leads" | "followup";
+
+export type CrmCustomer = {
+  id: string;
+  name: string;
+  phone: string;
+  email: string | null;
+  city: string | null;
+  segment: CrmSegment;
+  tags: string[];
+  notes: string | null;
+  total_orders: number;
+  total_spent: number;
+  token_claims?: number;
+  last_order_at: string | null;
+  created_at: string;
+  recent_orders?: {
+    id: string;
+    order_number: string;
+    product_name: string;
+    total: number;
+    status: string;
+    created_at: string;
+  }[];
+};
+
+export type ChatSessionMode = "ai" | "human";
+export type ChatSessionStatus = "open" | "waiting_admin" | "active_admin" | "closed";
+export type ChatSenderRole = "customer" | "ai" | "admin" | "system";
+
+export type ChatSession = {
+  id: string;
+  session_token: string;
+  user_id: string | null;
+  customer_name: string;
+  customer_email: string | null;
+  customer_phone: string | null;
+  mode: ChatSessionMode;
+  status: ChatSessionStatus;
+  unread_admin_count: number;
+  unread_customer_count: number;
+  last_message_preview: string | null;
+  last_message_at: string;
+  created_at: string;
+  updated_at: string;
+};
+
+export type ChatMessage = {
+  id: string;
+  session_id: string;
+  sender_role: ChatSenderRole;
+  sender_name: string | null;
+  content: string;
   created_at: string;
 };

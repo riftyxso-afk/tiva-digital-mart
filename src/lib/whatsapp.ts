@@ -18,14 +18,14 @@ export function formatWhatsAppNumber(phone: string) {
   return digits;
 }
 
-export function whatsappUrl(message = "Halo admin Tiva Digital Mart, saya mau tanya produk.", number = WHATSAPP_NUMBER) {
+export function whatsappUrl(message = "Halo admin Crestt Digital, saya mau tanya produk.", number = WHATSAPP_NUMBER) {
   return `https://wa.me/${formatWhatsAppNumber(number)}?text=${encodeURIComponent(message)}`;
 }
 
 export function createAdminPaymentConfirmationMessage(order: WhatsAppOrder) {
-  return `Halo admin Tiva Digital Mart, saya sudah melakukan pembayaran.\n\nNomor Order: ${order.order_number}\nNama: ${order.customer_name}\nTotal: ${formatRupiah(order.total)}\nMetode Pembayaran: ${order.payment_method}\n\nSaya akan kirim bukti pembayaran di chat ini. Mohon dicek dan di-approve.`;
+  return `Halo admin Crestt Digital, saya sudah melakukan pembayaran.\n\nNomor Order: ${order.order_number}\nNama: ${order.customer_name}\nTotal: ${formatRupiah(order.total)}\nMetode Pembayaran: ${order.payment_method}\n\nSaya akan kirim bukti pembayaran di chat ini. Mohon dicek dan di-approve.`;
 }
 
 export function createCustomerRedeemTokenMessage(order: WhatsAppOrder, token: string) {
-  return `Halo kak ${order.customer_name}, pembayaran pesanan ${order.order_number} sudah kami konfirmasi.\n\nBerikut kode redeem produk kakak:\n\n${token}\n\nSilakan redeem di:\n${paymentConfig.siteUrl}/redeem\n\nTerima kasih sudah order di Tiva Digital Mart.`;
+  return `Halo kak ${order.customer_name}, pembayaran pesanan ${order.order_number} sudah kami konfirmasi.\n\nBerikut kode redeem produk kakak:\n\n${token}\n\nSilakan redeem di:\n${paymentConfig.siteUrl}/redeem\n\nTerima kasih sudah order di Crestt Digital.`;
 }

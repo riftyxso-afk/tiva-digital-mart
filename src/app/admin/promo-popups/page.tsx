@@ -1,10 +1,12 @@
-import { deletePromoPopupAction, upsertPromoPopupAction } from "@/lib/actions/settings";
-import { createClient } from "@/lib/supabase/server";
-import type { PromoPopup } from "@/types/store";
+import { PromoPopupManager } from "@/components/admin/promo-popup-manager";
+import { fetchAllPromoPopups } from "@/lib/admin-crm";
+import { requireAdmin } from "@/lib/auth";
+
+export const dynamic = "force-dynamic";
 
 export default async function AdminPromoPopupsPage() {
-  const supabase = await createClient();
-  const { data } = await supabase.from("promo_popups").select("*").order("created_at", { ascending: false });
-  const popups = (data ?? []) as PromoPopup[];
-  return <div><h1 className="mb-6 text-3xl font-black">Promo Popup</h1><form action={upsertPromoPopupAction} className="market-card mb-6 grid gap-3 rounded-3xl bg-white p-6 text-[#1B1B1B] md:grid-cols-2"><label className="grid gap-1 text-sm">Judul<input name="title" className="input" required /></label><label className="grid gap-1 text-sm">Image URL<input name="image_url" className="input" /></label><label className="grid gap-1 text-sm md:col-span-2">Body<textarea name="body" className="input min-h-24" /></label><label className="grid gap-1 text-sm">CTA Label<input name="cta_label" className="input" /></label><label className="grid gap-1 text-sm">CTA URL<input name="cta_url" className="input" /></label><label className="flex items-center gap-2 text-sm"><input type="checkbox" name="is_active" /> Aktif</label><button className="w-fit rounded-full bg-sky-400 px-5 py-3 font-bold text-slate-950">Tambah Popup</button></form><div className="grid gap-4">{popups.map((popup) => <form key={popup.id} action={upsertPromoPopupAction} className="market-card grid gap-3 rounded-3xl bg-white p-5 text-[#1B1B1B] md:grid-cols-2"><input type="hidden" name="id" value={popup.id} /><input name="title" defaultValue={popup.title} className="input" /><input name="image_url" defaultValue={popup.image_url ?? ""} className="input" /><textarea name="body" defaultValue={popup.body ?? ""} className="input min-h-20 md:col-span-2" /><input name="cta_label" defaultValue={popup.cta_label ?? ""} className="input" /><input name="cta_url" defaultValue={popup.cta_url ?? ""} className="input" /><label className="flex items-center gap-2 text-sm"><input type="checkbox" name="is_active" defaultChecked={popup.is_active} /> Aktif</label><div className="flex gap-2"><button className="rounded-full bg-sky-400 px-4 py-2 font-bold text-slate-950">Simpan</button><button formAction={deletePromoPopupAction} className="rounded-full bg-red-500/20 px-4 py-2 font-bold text-red-700">Delete</button></div></form>)}</div></div>;
+  await requireAdmin();
+  const popups = await fetchAllPromoPopups();
+
+  return <PromoPopupManager initialPopups={popups} />;
 }
