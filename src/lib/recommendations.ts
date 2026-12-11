@@ -23,6 +23,8 @@ type ProductJoinRow = {
   delivery_format?: string | null;
   delivery_file_name?: string | null;
   delivery_file_content?: string | null;
+  has_warranty?: boolean | null;
+  warranty_text?: string | null;
   is_active: boolean;
   created_at: Date | string;
   updated_at: Date | string;
@@ -66,6 +68,8 @@ export function mapProductRow(row: ProductJoinRow): Product {
     delivery_format: (row.delivery_format as Product["delivery_format"]) ?? "link",
     delivery_file_name: row.delivery_file_name ?? null,
     delivery_file_content: row.delivery_file_content ?? null,
+    has_warranty: Boolean(row.has_warranty),
+    warranty_text: row.warranty_text ? String(row.warranty_text) : null,
     is_active: Boolean(row.is_active),
     created_at: toIsoString(row.created_at),
     updated_at: toIsoString(row.updated_at),

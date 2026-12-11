@@ -31,6 +31,8 @@ export const productSchema = z.object({
   supplier_link: z.string().optional(),
   digital_file_link: z.string().optional(),
   digital_delivery_note: z.string().optional(),
+  has_warranty: z.boolean().default(false),
+  warranty_text: z.string().optional(),
   is_active: z.boolean().default(true),
 });
 

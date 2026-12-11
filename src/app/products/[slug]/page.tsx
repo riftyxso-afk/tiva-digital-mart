@@ -1,7 +1,7 @@
 import Image from "next/image";
 import Link from "next/link";
 import { notFound } from "next/navigation";
-import { ChevronRight, MessageSquareText, ShieldCheck, Star, Store, Zap } from "lucide-react";
+import { ChevronRight, MessageSquareText, ShieldCheck, ShieldOff, Star, Store, Zap } from "lucide-react";
 import { ProductDetailTabs } from "@/components/products/product-detail-tabs";
 import { ProductPurchasePanel, ProductShareBar } from "@/components/products/product-purchase-panel";
 import { RecommendedProducts } from "@/components/products/recommended-products";
@@ -57,10 +57,17 @@ export default async function ProductDetailPage({ params }: { params: Promise<{ 
                   <Zap size={12} className="fill-current" />
                   {product.product_type === "digital" ? "Digital Instan" : "Produk Fisik"}
                 </span>
-                <span className="inline-flex w-fit items-center gap-1 rounded-md bg-[#1B2CC1] px-2.5 py-1 text-[11px] font-bold text-white shadow-xs">
-                  <ShieldCheck size={12} />
-                  {product.product_type === "digital" ? "Garansi 14 Hari" : "Garansi Aman"}
-                </span>
+                {product.has_warranty ? (
+                  <span className="inline-flex w-fit items-center gap-1 rounded-md bg-[#1B2CC1] px-2.5 py-1 text-[11px] font-bold text-white shadow-xs">
+                    <ShieldCheck size={12} />
+                    {product.warranty_text || "Bergaransi"}
+                  </span>
+                ) : (
+                  <span className="inline-flex w-fit items-center gap-1 rounded-md bg-[#B45309] px-2.5 py-1 text-[11px] font-bold text-white shadow-xs">
+                    <ShieldOff size={12} />
+                    Non-Garansi
+                  </span>
+                )}
               </div>
 
               <span className="absolute right-3 top-3 z-10 inline-flex items-center gap-1 rounded-md border border-[#E5E7EB] bg-white/95 px-2.5 py-1 text-[11px] font-semibold text-[#1B2CC1] shadow-xs">

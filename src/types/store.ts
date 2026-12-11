@@ -30,6 +30,8 @@ export type Product = {
   delivery_format?: DeliveryFormat;
   delivery_file_name?: string | null;
   delivery_file_content?: string | null;
+  has_warranty: boolean;
+  warranty_text: string | null;
   is_active: boolean;
   created_at: string;
   updated_at: string;

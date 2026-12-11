@@ -1,7 +1,7 @@
 "use client";
 
 import { useState } from "react";
-import { CheckCircle2, KeyRound, ShieldCheck, Sparkles, Zap } from "lucide-react";
+import { CheckCircle2, KeyRound, ShieldCheck, ShieldOff, Sparkles, Zap } from "lucide-react";
 import type { Product } from "@/types/store";
 
 type TabId = "spesifikasi" | "aktivasi" | "garansi";
@@ -45,7 +45,7 @@ export function ProductDetailTabs({ product }: { product: Product }) {
           <div className="space-y-6">
             <div>
               <h2 className="text-base font-bold text-[#1B1C1C]">Deskripsi Produk</h2>
-              <p className="mt-2.5 max-w-3xl text-sm leading-7 text-[#434653]">
+              <p className="mt-2.5 max-w-3xl whitespace-pre-line text-sm leading-7 text-[#434653]">
                 {product.description || "Produk pilihan berkualitas tinggi dari Crestt Digital."}
               </p>
             </div>
@@ -143,6 +143,14 @@ export function ProductDetailTabs({ product }: { product: Product }) {
                   </dd>
                 </div>
                 <div className="grid grid-cols-1 gap-1 px-4 py-3 sm:grid-cols-[240px_1fr]">
+                  <dt className="text-[#64748B]">Status Garansi</dt>
+                  <dd className={`font-semibold ${product.has_warranty ? "text-[#16A34A]" : "text-[#B45309]"}`}>
+                    {product.has_warranty
+                      ? `Bergaransi (${product.warranty_text || "Garansi Produk"})`
+                      : "Non-Garansi (No Warranty)"}
+                  </dd>
+                </div>
+                <div className="grid grid-cols-1 gap-1 px-4 py-3 sm:grid-cols-[240px_1fr]">
                   <dt className="text-[#64748B]">Ketersediaan Stok</dt>
                   <dd className="font-semibold text-[#16A34A] tabular-nums">{product.stock} unit tersedia</dd>
                 </div>
@@ -180,14 +188,36 @@ export function ProductDetailTabs({ product }: { product: Product }) {
 
         {activeTab === "garansi" && (
           <div className="max-w-2xl space-y-3 text-sm leading-6 text-[#434653]">
-            <p>
-              Seluruh transaksi di <b>Crestt Digital</b> dilindungi garansi bantuan penuh dari tim admin kami.
-            </p>
-            <ul className="list-disc space-y-2 pl-5">
-              <li>Untuk produk digital, token redeem berlaku 14 hari sejak pembayaran disetujui (1x klaim).</li>
-              <li>Apabila link atau file mengalami kendala akses, hubungi admin via WhatsApp dengan nomor order.</li>
-              <li>Untuk produk fisik, sertakan video unboxing apabila terdapat kendala saat paket diterima.</li>
-            </ul>
+            {product.has_warranty ? (
+              <>
+                <div className="inline-flex items-center gap-2 rounded-xl border border-[#BBF7D0] bg-[#ECFDF5] px-3.5 py-2 text-xs font-bold text-[#15803D]">
+                  <ShieldCheck size={15} />
+                  <span>Produk Bergaransi: {product.warranty_text || "Garansi Resmi Crestt Digital"}</span>
+                </div>
+                <p>
+                  Transaksi untuk produk ini dilengkapi perlindungan garansi <b>{product.warranty_text || "resmi"}</b> dengan bantuan penuh dari tim admin <b>Crestt Digital</b>.
+                </p>
+                <ul className="list-disc space-y-2 pl-5">
+                  <li>Simpan nomor order (<code>CRD-...</code>) sebagai syarat klaim garansi ke admin via Live Chat / WhatsApp.</li>
+                  <li>Untuk produk digital, pastikan tidak melanggar ketentuan penggunaan akun (misalnya mengubah data keamanan bila dilarang pada catatan pengiriman).</li>
+                  <li>Untuk produk fisik, sertakan video unboxing apabila terdapat kendala saat paket diterima.</li>
+                </ul>
+              </>
+            ) : (
+              <>
+                <div className="inline-flex items-center gap-2 rounded-xl border border-[#FDE68A] bg-[#FFFBEB] px-3.5 py-2 text-xs font-bold text-[#B45309]">
+                  <ShieldOff size={15} />
+                  <span>Produk Non-Garansi (No Warranty)</span>
+                </div>
+                <p>
+                  Produk ini merupakan edisi <b>Non-Garansi (No Warranty)</b> sesuai informasi katalog. Pastikan sudah membaca deskripsi dan ketentuan sebelum melakukan checkout.
+                </p>
+                <ul className="list-disc space-y-2 pl-5">
+                  <li>Segera cek login dan fungsi produk sesaat setelah data pengiriman diterima di halaman pesanan.</li>
+                  <li>Tidak mencakup penggantian/refund setelah produk berhasil dikirim, namun tim CS tetap siap membantu panduan pemakaian dasar.</li>
+                </ul>
+              </>
+            )}
           </div>
         )}
       </div>

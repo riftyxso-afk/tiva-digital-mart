@@ -54,7 +54,7 @@ async function buildStoreContext(userMessage: string) {
     ? products
         .map(
           (p) =>
-            `- ${p.name} (${p.product_type === "digital" ? "Digital" : "Fisik"}): ${formatRupiah(p.price)}, stok ${p.stock}, url: /products/${p.slug}`,
+            `- ${p.name} (${p.product_type === "digital" ? "Digital" : "Fisik"}): ${formatRupiah(p.price)}, stok ${p.stock}, garansi: ${p.has_warranty ? p.warranty_text || "Bergaransi" : "Non-Garansi (No Warranty)"}, url: /products/${p.slug}`,
         )
         .join("\n")
     : "Belum ada produk aktif di katalog saat ini.";

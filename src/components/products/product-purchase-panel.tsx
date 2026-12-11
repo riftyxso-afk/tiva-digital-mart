@@ -10,6 +10,7 @@ import {
   Plus,
   Share2,
   ShieldCheck,
+  ShieldOff,
   Sparkles,
   Star,
   Zap,
@@ -116,10 +117,17 @@ export function ProductPurchasePanel({
           {product.product_type === "digital" ? "Pengiriman Digital" : "Pengiriman Fisik"}
         </span>
         <span className="h-3.5 w-px bg-[#E5E7EB]" />
-        <span className="inline-flex items-center gap-1 font-semibold text-[#16A34A]">
-          <ShieldCheck size={14} />
-          Garansi Penggantian Penuh
-        </span>
+        {product.has_warranty ? (
+          <span className="inline-flex items-center gap-1 font-semibold text-[#16A34A]">
+            <ShieldCheck size={14} />
+            {product.warranty_text || "Bergaransi"}
+          </span>
+        ) : (
+          <span className="inline-flex items-center gap-1 font-semibold text-[#B45309]">
+            <ShieldOff size={14} />
+            Non-Garansi (No Warranty)
+          </span>
+        )}
       </div>
 
       {/* Price Box */}
@@ -155,7 +163,11 @@ export function ProductPurchasePanel({
       <div className="mt-4">
         <div className="flex items-center justify-between gap-2 text-xs">
           <span className="font-semibold text-[#434653]">Paket / Tipe Produk:</span>
-          <span className="text-[#94A3B8]">Semua paket mencakup garansi resmi</span>
+          <span className={product.has_warranty ? "font-semibold text-[#15803D]" : "font-semibold text-[#B45309]"}>
+            {product.has_warranty
+              ? `Termasuk ${product.warranty_text || "garansi resmi"}`
+              : "Edisi Non-Garansi (No Warranty)"}
+          </span>
         </div>
         <div className="mt-2 flex flex-wrap gap-2">
           <div className="rounded-xl border-[1.5px] border-[#1B2CC1] bg-[#EEF1FD]/40 px-4 py-2 text-left">
@@ -186,13 +198,27 @@ export function ProductPurchasePanel({
         </div>
 
         <div className="flex items-start gap-2.5">
-          <ShieldCheck size={16} className="mt-0.5 shrink-0 text-[#16A34A]" />
-          <div>
-            <p className="text-xs font-bold text-[#1B1C1C]">Garansi Aman</p>
-            <p className="mt-0.5 text-[11px] leading-4 text-[#64748B]">
-              100% dibantu admin bila ada kendala.
-            </p>
-          </div>
+          {product.has_warranty ? (
+            <>
+              <ShieldCheck size={16} className="mt-0.5 shrink-0 text-[#16A34A]" />
+              <div>
+                <p className="text-xs font-bold text-[#1B1C1C]">{product.warranty_text || "Bergaransi"}</p>
+                <p className="mt-0.5 text-[11px] leading-4 text-[#64748B]">
+                  Dilindungi garansi penggantian sesuai ketentuan produk.
+                </p>
+              </div>
+            </>
+          ) : (
+            <>
+              <ShieldOff size={16} className="mt-0.5 shrink-0 text-[#D97706]" />
+              <div>
+                <p className="text-xs font-bold text-[#1B1C1C]">Non-Garansi</p>
+                <p className="mt-0.5 text-[11px] leading-4 text-[#64748B]">
+                  Edisi No Warranty. Cek login segera setelah produk diterima.
+                </p>
+              </div>
+            </>
+          )}
         </div>
 
         <div className="flex items-start gap-2.5">

@@ -1,6 +1,6 @@
 import Image from "next/image";
 import Link from "next/link";
-import { ShieldCheck, Star, Store, Zap } from "lucide-react";
+import { ShieldCheck, ShieldOff, Star, Store, Zap } from "lucide-react";
 import { resolveProductImage } from "@/lib/image";
 import { formatRupiah } from "@/lib/format";
 import type { Product } from "@/types/store";
@@ -70,10 +70,17 @@ export function ProductCard({ product }: { product: Product }) {
           )}
         </div>
 
-        <div className="mt-1.5 flex items-center gap-1 text-[11px] font-medium text-[#16A34A]">
-          <ShieldCheck size={12} className="shrink-0" />
-          <span>{product.product_type === "digital" ? "Garansi 14 Hari" : "Garansi Aman"}</span>
-        </div>
+        {product.has_warranty ? (
+          <div className="mt-1.5 flex items-center gap-1 text-[11px] font-medium text-[#16A34A]">
+            <ShieldCheck size={12} className="shrink-0" />
+            <span className="truncate">{product.warranty_text || "Bergaransi"}</span>
+          </div>
+        ) : (
+          <div className="mt-1.5 flex items-center gap-1 text-[11px] font-medium text-[#B45309]">
+            <ShieldOff size={12} className="shrink-0" />
+            <span className="truncate">Non-Garansi</span>
+          </div>
+        )}
 
         <div className="mt-1 flex items-center gap-1 text-[11px] text-[#64748B]">
           <Store size={11} className="shrink-0 text-[#94A3B8]" />

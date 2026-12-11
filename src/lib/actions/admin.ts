@@ -14,29 +14,49 @@ const nullableNumber = (value: unknown) => (value === "" || value == null ? null
 const nullableString = (value: unknown) =>
   value === "" || value == null ? null : String(value).trim() || null;
 
+function sanitizeIntInput(raw: FormDataEntryValue | null) {
+  if (raw == null) return "";
+  const cleaned = String(raw).replace(/[^\d]/g, "");
+  return cleaned;
+}
+
 export async function upsertProductAction(
   formData: FormData,
 ): Promise<{ ok: true; product: Product } | { ok: false; error: string } | void> {
   await requireAdmin();
 
   const inline = formData.get("inline") === "1";
+  const rawEntries = Object.fromEntries(formData.entries());
+  const rawWarrantyFlag = formData.get("has_warranty");
+  const hasWarrantyFlag = rawWarrantyFlag === "true" || rawWarrantyFlag === "on" || rawWarrantyFlag === "1";
+
   const parsed = productSchema.safeParse({
-    ...Object.fromEntries(formData.entries()),
+    ...rawEntries,
+    price: sanitizeIntInput(formData.get("price")),
+    compare_at_price: sanitizeIntInput(formData.get("compare_at_price")),
+    cost_price: sanitizeIntInput(formData.get("cost_price")),
+    stock: sanitizeIntInput(formData.get("stock")) || "0",
+    weight: sanitizeIntInput(formData.get("weight")),
+    has_warranty: hasWarrantyFlag,
     is_active: formData.get("is_active") === "on",
   });
 
   if (!parsed.success) {
-    if (inline) return { ok: false, error: "Data produk belum valid. Pastikan kategori & kolom wajib diisi." };
-    throw new Error("Data produk belum valid.");
+    const firstIssue = parsed.error.issues[0];
+    const fieldName = firstIssue?.path?.[0] ? String(firstIssue.path[0]) : "";
+    const detail = fieldName ? `Kolom "${fieldName}" belum valid.` : "Pastikan kategori, nama, harga & deskripsi sudah diisi.";
+    if (inline) return { ok: false, error: `Data produk belum valid. ${detail}` };
+    throw new Error(`Data produk belum valid. ${detail}`);
   }
 
   const id = formData.get("id")?.toString();
   const imageFile = formData.get("image_file");
-  let imageUrl = nullableString(parsed.data.image_url);
+  const clearImage = formData.get("clear_image") === "1";
+  let imageUrl = clearImage ? null : nullableString(parsed.data.image_url);
 
   if (imageFile instanceof File && imageFile.size > 0) {
     try {
-      imageUrl = await imageFileToDataUrl(imageFile, 2 * 1024 * 1024);
+      imageUrl = await imageFileToDataUrl(imageFile, 5 * 1024 * 1024);
     } catch (error) {
       const msg = error instanceof Error ? error.message : "Upload gambar gagal.";
       if (inline) return { ok: false, error: msg };
@@ -49,6 +69,10 @@ export async function upsertProductAction(
       ?.split("\n")
       .map((item) => item.trim())
       .filter(Boolean) ?? [];
+
+  const warrantyText = parsed.data.has_warranty
+    ? nullableString(parsed.data.warranty_text) || "Garansi 7 Hari"
+    : null;
 
   const values = [
     parsed.data.name,
@@ -67,6 +91,8 @@ export async function upsertProductAction(
     nullableString(parsed.data.supplier_link),
     nullableString(parsed.data.digital_file_link),
     nullableString(parsed.data.digital_delivery_note),
+    parsed.data.has_warranty,
+    warrantyText,
     parsed.data.is_active,
   ];
 
@@ -91,8 +117,10 @@ export async function upsertProductAction(
            supplier_link = $14,
            digital_file_link = $15,
            digital_delivery_note = $16,
-           is_active = $17
-         where id = $18
+           has_warranty = $17,
+           warranty_text = $18,
+           is_active = $19
+         where id = $20
          returning *`,
         [...values, id],
       );
@@ -101,11 +129,11 @@ export async function upsertProductAction(
         `insert into products (
            name, slug, category_id, product_type, description, benefits, image_url,
            price, compare_at_price, cost_price, stock, weight, badge,
-           supplier_link, digital_file_link, digital_delivery_note, is_active
+           supplier_link, digital_file_link, digital_delivery_note, has_warranty, warranty_text, is_active
          ) values (
            $1, $2, $3, $4, $5, $6, $7,
            $8, $9, $10, $11, $12, $13,
-           $14, $15, $16, $17
+           $14, $15, $16, $17, $18, $19
          )
          returning *`,
         values,
@@ -148,6 +176,8 @@ export async function upsertProductAction(
         digital_file_link: savedRow.digital_file_link ? String(savedRow.digital_file_link) : null,
         digital_file_url: savedRow.digital_file_url ? String(savedRow.digital_file_url) : null,
         digital_delivery_note: savedRow.digital_delivery_note ? String(savedRow.digital_delivery_note) : null,
+        has_warranty: Boolean(savedRow.has_warranty),
+        warranty_text: savedRow.warranty_text ? String(savedRow.warranty_text) : null,
         is_active: Boolean(savedRow.is_active),
         created_at: toIsoString(savedRow.created_at),
         updated_at: toIsoString(savedRow.updated_at),

@@ -38,6 +38,8 @@ create table if not exists products (
   delivery_format text not null default 'link',
   delivery_file_name text,
   delivery_file_content text,
+  has_warranty boolean not null default false,
+  warranty_text text,
   is_active boolean not null default true,
   created_at timestamptz not null default now(),
   updated_at timestamptz not null default now()
@@ -46,6 +48,8 @@ create table if not exists products (
 alter table products add column if not exists delivery_format text not null default 'link';
 alter table products add column if not exists delivery_file_name text;
 alter table products add column if not exists delivery_file_content text;
+alter table products add column if not exists has_warranty boolean not null default false;
+alter table products add column if not exists warranty_text text;
 
 create table if not exists orders (
   id uuid primary key default gen_random_uuid(),

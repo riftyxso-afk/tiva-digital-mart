@@ -3,8 +3,10 @@
 import Image from "next/image";
 import Link from "next/link";
 import { useMemo, useState, useTransition } from "react";
-import { Boxes, Check, FolderPlus, KeyRound, Plus, Search, Trash2, X } from "lucide-react";
+import { AlertCircle, Boxes, Check, FolderPlus, KeyRound, Plus, Search, Trash2, X } from "lucide-react";
+import { ProductImageUploader } from "@/components/admin/product-image-uploader";
 import { ProductInventoryModal } from "@/components/admin/product-inventory-modal";
+import { ProductWarrantyField } from "@/components/admin/product-warranty-field";
 import {
   deleteCategoryAction,
   deleteProductAction,
@@ -40,6 +42,8 @@ function productToForm(p?: Product | null, defaultCategoryId = "") {
     badge: p?.badge ?? "",
     digital_file_link: p?.digital_file_link ?? "",
     digital_delivery_note: p?.digital_delivery_note ?? "",
+    has_warranty: p?.has_warranty ?? false,
+    warranty_text: p?.warranty_text ?? "",
     description: p?.description ?? "",
     benefits: p?.benefits?.join("\n") ?? "",
     is_active: p?.is_active ?? true,
@@ -65,7 +69,8 @@ export function ProductsWorkspace({
   const [catName, setCatName] = useState("");
   const [catSlug, setCatSlug] = useState("");
   const [catDesc, setCatDesc] = useState("");
-  const [toast, setToast] = useState("");
+  const [toast, setToast] = useState<{ message: string; type: "success" | "error" } | null>(null);
+  const [uploadResetKey, setUploadResetKey] = useState(0);
   const [isPending, startTransition] = useTransition();
 
   const filtered = useMemo(() => {
@@ -78,19 +83,21 @@ export function ProductsWorkspace({
     });
   }, [products, categoryFilter, typeFilter, search]);
 
-  function notify(msg: string) {
-    setToast(msg);
-    window.setTimeout(() => setToast(""), 2500);
+  function notify(msg: string, type: "success" | "error" = "success") {
+    setToast({ message: msg, type });
+    window.setTimeout(() => setToast(null), 3500);
   }
 
   function selectProduct(p: Product) {
     setSelectedId(p.id);
     setForm(productToForm(p, categories[0]?.id ?? ""));
+    setUploadResetKey((k) => k + 1);
   }
 
   function startNewProduct() {
     setSelectedId(null);
     setForm(productToForm(null, categories[0]?.id ?? ""));
+    setUploadResetKey((k) => k + 1);
   }
 
   function handleSaveProduct(event: React.FormEvent<HTMLFormElement>) {
@@ -103,7 +110,7 @@ export function ProductsWorkspace({
     startTransition(async () => {
       const result = await upsertProductAction(fd);
       if (!result || !result.ok) {
-        notify((result && "error" in result && result.error) || "Gagal menyimpan produk.");
+        notify((result && "error" in result && result.error) || "Gagal menyimpan produk.", "error");
         return;
       }
 
@@ -113,6 +120,7 @@ export function ProductsWorkspace({
       );
       setSelectedId(saved.id);
       setForm(productToForm(saved, categories[0]?.id ?? ""));
+      setUploadResetKey((k) => k + 1);
       notify(form.id ? "Perubahan produk disimpan ke database." : "Produk baru diterbitkan ke database.");
     });
   }
@@ -131,7 +139,7 @@ export function ProductsWorkspace({
         else startNewProduct();
         notify("Produk berhasil dihapus.");
       } catch (error) {
-        notify(error instanceof Error ? error.message : "Gagal menghapus produk.");
+        notify(error instanceof Error ? error.message : "Gagal menghapus produk.", "error");
       }
     });
   }
@@ -146,7 +154,7 @@ export function ProductsWorkspace({
         setProducts((prev) => prev.map((item) => (item.id === p.id ? { ...item, is_active: !item.is_active } : item)));
         if (form.id === p.id) setForm((f) => ({ ...f, is_active: !f.is_active }));
       } catch (error) {
-        notify(error instanceof Error ? error.message : "Gagal memperbarui status produk.");
+        notify(error instanceof Error ? error.message : "Gagal memperbarui status produk.", "error");
       }
     });
   }
@@ -174,7 +182,7 @@ export function ProductsWorkspace({
           notify(`Kategori "${result.category.name}" ditambahkan ke database.`);
         }
       } catch (error) {
-        notify(error instanceof Error ? error.message : "Gagal menambah kategori.");
+        notify(error instanceof Error ? error.message : "Gagal menambah kategori.", "error");
       }
     });
   }
@@ -188,17 +196,10 @@ export function ProductsWorkspace({
         setCategories((prev) => prev.filter((c) => c.id !== id));
         notify("Kategori dihapus.");
       } catch (error) {
-        notify(error instanceof Error ? error.message : "Gagal menghapus kategori.");
+        notify(error instanceof Error ? error.message : "Gagal menghapus kategori.", "error");
       }
     });
   }
-
-  const previewImg = resolveProductImage({
-    slug: form.slug || "crestt-creator-prompt-pack",
-    image_url: form.image_url || null,
-    product_type: form.product_type,
-    categories: categories.find((c) => c.id === form.category_id) ?? null,
-  });
 
   return (
     <div className="space-y-5">
@@ -209,7 +210,7 @@ export function ProductsWorkspace({
             Produk &amp; Kategori
           </h1>
           <p className="mt-1 text-sm text-[#71717A]">
-            Tambah, edit, atur harga modal &amp; margin, stok, gambar, serta link file digital secara langsung.
+            Tambah, edit, upload foto produk, atur harga modal &amp; margin, serta kelola stok akun / file .txt secara langsung.
           </p>
         </div>
 
@@ -241,9 +242,15 @@ export function ProductsWorkspace({
       </div>
 
       {toast && (
-        <div className="tdm-slide-in flex items-center gap-2 rounded-2xl border border-[#BBF7D0] bg-[#ECFDF5] px-4 py-2.5 text-xs font-bold text-[#15803D]">
-          <Check size={15} />
-          <span>{toast}</span>
+        <div
+          className={`tdm-slide-in flex items-center gap-2 rounded-2xl border px-4 py-2.5 text-xs font-bold ${
+            toast.type === "error"
+              ? "border-[#FECACA] bg-[#FEF2F2] text-[#B91C1C]"
+              : "border-[#BBF7D0] bg-[#ECFDF5] text-[#15803D]"
+          }`}
+        >
+          {toast.type === "error" ? <AlertCircle size={15} /> : <Check size={15} />}
+          <span>{toast.message}</span>
         </div>
       )}
 
@@ -348,7 +355,10 @@ export function ProductsWorkspace({
                       <div className="min-w-0">
                         <p className="truncate font-bold text-[#18181B]">{product.name}</p>
                         <p className="truncate text-[10px] text-[#71717A]">
-                          {product.categories?.name ?? "Umum"}
+                          {product.categories?.name ?? "Umum"} ·{" "}
+                          <span className={product.has_warranty ? "font-semibold text-[#15803D]" : "font-semibold text-[#B45309]"}>
+                            {product.has_warranty ? product.warranty_text || "Bergaransi" : "Non-Garansi"}
+                          </span>
                         </p>
                       </div>
                     </div>
@@ -388,9 +398,9 @@ export function ProductsWorkspace({
                   </div>
                 );
               })}
-              {filtered.length === 0 && (
-                <div className="rounded-xl border border-dashed border-[#E8EBF1] py-10 text-center text-xs text-[#71717A]">
-                  Belum ada produk di database. Tambahkan kategori lalu isi formulir di kanan untuk menerbitkan produk pertama.
+              {categories.length === 0 && (
+                <div className="rounded-xl border border-dashed border-[#E8EBF1] py-8 text-center text-xs text-[#71717A]">
+                  Belum ada kategori. Tambahkan kategori pertama di atas.
                 </div>
               )}
             </div>
@@ -436,27 +446,12 @@ export function ProductsWorkspace({
             </div>
           </div>
 
-          {/* Image Upload Preview */}
-          <div className="flex items-center gap-3 rounded-[14px] border border-[#E8EBF1] bg-[#F7F8FB] p-3">
-            <Image
-              src={previewImg}
-              alt={form.name || "Preview produk"}
-              width={64}
-              height={64}
-              unoptimized
-              className="h-16 w-16 shrink-0 rounded-xl border border-[#E8EBF1] object-cover"
-            />
-            <div className="min-w-0 flex-1 space-y-1.5">
-              <input
-                name="image_url"
-                value={form.image_url}
-                onChange={(e) => setForm((f) => ({ ...f, image_url: e.target.value }))}
-                placeholder="/images/prod-prompt-pack.jpg atau URL..."
-                className="h-8 w-full rounded-lg border border-[#E8EBF1] bg-white px-2.5 font-mono text-[11px] outline-none focus:border-[#1B2CC1]"
-              />
-              <input name="image_file" type="file" accept="image/*" className="block w-full text-[11px] text-[#71717A]" />
-            </div>
-          </div>
+          {/* Photo Upload Dropzone with Live Preview */}
+          <ProductImageUploader
+            key={`${form.id || "new"}-${uploadResetKey}`}
+            value={form.image_url}
+            onUrlChange={(nextUrl) => setForm((f) => ({ ...f, image_url: nextUrl }))}
+          />
 
           <div className="grid grid-cols-2 gap-2.5">
             <label className="grid gap-1 text-[11px] font-semibold text-[#71717A]">
@@ -522,15 +517,17 @@ export function ProductsWorkspace({
             </label>
           </div>
 
-          <div className="grid grid-cols-4 gap-2">
+          <div className="grid grid-cols-2 gap-2 sm:grid-cols-4">
             <label className="grid gap-1 text-[10px] font-semibold text-[#71717A]">
               <span>Harga Jual</span>
               <input
                 name="price"
-                type="number"
+                type="text"
+                inputMode="numeric"
                 required
                 value={form.price}
-                onChange={(e) => setForm((f) => ({ ...f, price: e.target.value }))}
+                onChange={(e) => setForm((f) => ({ ...f, price: e.target.value.replace(/[^\d]/g, "") }))}
+                placeholder="45000"
                 className="input h-9 rounded-xl bg-[#F7F8FB] px-2.5 font-mono text-xs"
               />
             </label>
@@ -538,9 +535,11 @@ export function ProductsWorkspace({
               <span>Harga Coret</span>
               <input
                 name="compare_at_price"
-                type="number"
+                type="text"
+                inputMode="numeric"
                 value={form.compare_at_price}
-                onChange={(e) => setForm((f) => ({ ...f, compare_at_price: e.target.value }))}
+                onChange={(e) => setForm((f) => ({ ...f, compare_at_price: e.target.value.replace(/[^\d]/g, "") }))}
+                placeholder="65000"
                 className="input h-9 rounded-xl bg-[#F7F8FB] px-2.5 font-mono text-xs"
               />
             </label>
@@ -548,9 +547,11 @@ export function ProductsWorkspace({
               <span>Modal</span>
               <input
                 name="cost_price"
-                type="number"
+                type="text"
+                inputMode="numeric"
                 value={form.cost_price}
-                onChange={(e) => setForm((f) => ({ ...f, cost_price: e.target.value }))}
+                onChange={(e) => setForm((f) => ({ ...f, cost_price: e.target.value.replace(/[^\d]/g, "") }))}
+                placeholder="29000"
                 className="input h-9 rounded-xl bg-[#F7F8FB] px-2.5 font-mono text-xs"
               />
             </label>
@@ -558,25 +559,24 @@ export function ProductsWorkspace({
               <span>Stok</span>
               <input
                 name="stock"
-                type="number"
+                type="text"
+                inputMode="numeric"
                 required
                 value={form.stock}
-                onChange={(e) => setForm((f) => ({ ...f, stock: e.target.value }))}
+                onChange={(e) => setForm((f) => ({ ...f, stock: e.target.value.replace(/[^\d]/g, "") }))}
+                placeholder="10"
                 className="input h-9 rounded-xl bg-[#F7F8FB] px-2.5 font-mono text-xs"
               />
             </label>
           </div>
 
-          <label className="grid gap-1 text-[11px] font-semibold text-[#71717A]">
-            <span>Link File Digital / Drive</span>
-            <input
-              name="digital_file_link"
-              value={form.digital_file_link}
-              onChange={(e) => setForm((f) => ({ ...f, digital_file_link: e.target.value }))}
-              placeholder="https://drive.google.com/..."
-              className="input h-10 rounded-xl bg-[#F7F8FB] font-mono text-xs"
-            />
-          </label>
+          <ProductWarrantyField
+            hasWarranty={form.has_warranty}
+            warrantyText={form.warranty_text}
+            onChange={({ has_warranty, warranty_text }) =>
+              setForm((f) => ({ ...f, has_warranty, warranty_text }))
+            }
+          />
 
           <div className="grid grid-cols-2 gap-2.5">
             <label className="grid gap-1 text-[11px] font-semibold text-[#71717A]">
@@ -595,7 +595,7 @@ export function ProductsWorkspace({
                 name="digital_delivery_note"
                 value={form.digital_delivery_note}
                 onChange={(e) => setForm((f) => ({ ...f, digital_delivery_note: e.target.value }))}
-                placeholder="Token Redeem aktif 14 hari"
+                placeholder="Dikirim otomatis setelah lunas"
                 className="input h-9 rounded-xl bg-[#F7F8FB] text-xs"
               />
             </label>
@@ -606,11 +606,11 @@ export function ProductsWorkspace({
             <textarea
               name="description"
               required
-              rows={2}
+              rows={5}
               value={form.description}
               onChange={(e) => setForm((f) => ({ ...f, description: e.target.value }))}
-              placeholder="Deskripsi singkat produk..."
-              className="input min-h-16 rounded-xl bg-[#F7F8FB] text-xs"
+              placeholder="Tulis keunggulan, format pengiriman akun, dan ketentuan produk..."
+              className="input min-h-28 rounded-xl bg-[#F7F8FB] py-2.5 text-xs leading-5"
             />
           </label>
 
@@ -711,9 +711,9 @@ export function ProductsWorkspace({
                   </button>
                 </div>
               ))}
-              {filtered.length === 0 && (
-                <div className="rounded-xl border border-dashed border-[#E8EBF1] py-10 text-center text-xs text-[#71717A]">
-                  Belum ada produk di database. Tambahkan kategori lalu isi formulir di kanan untuk menerbitkan produk pertama.
+              {categories.length === 0 && (
+                <div className="rounded-xl border border-dashed border-[#E8EBF1] py-8 text-center text-xs text-[#71717A]">
+                  Belum ada kategori. Tambahkan kategori pertama di atas.
                 </div>
               )}
             </div>
