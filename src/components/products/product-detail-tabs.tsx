@@ -2,6 +2,7 @@
 
 import { useState } from "react";
 import { CheckCircle2, KeyRound, ShieldCheck, ShieldOff, Sparkles, Zap } from "lucide-react";
+import { ProductDescription } from "@/components/products/product-description";
 import type { Product } from "@/types/store";
 
 type TabId = "spesifikasi" | "aktivasi" | "garansi";
@@ -44,10 +45,8 @@ export function ProductDetailTabs({ product }: { product: Product }) {
         {activeTab === "spesifikasi" && (
           <div className="space-y-6">
             <div>
-              <h2 className="text-base font-bold text-[#1B1C1C]">Deskripsi Produk</h2>
-              <p className="mt-2.5 max-w-3xl whitespace-pre-line text-sm leading-7 text-[#434653]">
-                {product.description || "Produk pilihan berkualitas tinggi dari Crestt Digital."}
-              </p>
+              <h2 className="mb-3 text-base font-bold text-[#1B1C1C]">Deskripsi Produk</h2>
+              <ProductDescription description={product.description} />
             </div>
 
             {product.benefits && product.benefits.length > 0 && (
