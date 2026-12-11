@@ -96,14 +96,14 @@ export default async function ProductDetailPage({ params }: { params: Promise<{ 
       {/* Official Store Strip Card (Exact Moonpedia frame_15/16 strip) */}
       <div className="mt-4 flex flex-wrap items-center justify-between gap-4 rounded-2xl border border-[#E5E7EB] bg-white px-5 py-4 shadow-[0_1px_2px_rgba(15,23,42,0.03)]">
         <div className="flex items-center gap-3.5">
-          <div className="h-12 w-12 overflow-hidden rounded-full border border-[#E5E7EB] bg-white p-1.5">
+          <div className="h-12 w-12 shrink-0 overflow-hidden rounded-full border border-[#D2DBFA] bg-[#1B2CC1] shadow-xs">
             <Image
               src={logoSrc}
               alt={brandName}
               width={48}
               height={48}
               unoptimized
-              className="h-full w-full object-contain"
+              className="h-full w-full scale-110 rounded-full object-cover"
             />
           </div>
           <div>
