@@ -54,7 +54,13 @@ async function buildMessage(orderId: string, kind: NotifyKind, via?: string): Pr
 async function send(orderId: string, kind: NotifyKind, via?: string) {
   try {
     const text = await buildMessage(orderId, kind, via);
-    if (text) await notifyAdminTelegram(text);
+    if (text) {
+      await notifyAdminTelegram(text, [
+        kind === "paid"
+          ? [{ text: "📤 Kirim produk", callback_data: `o:dl:${orderId}` }, { text: "📦 Detail", callback_data: `o:v:${orderId}` }]
+          : [{ text: "📦 Detail pesanan", callback_data: `o:v:${orderId}` }],
+      ]);
+    }
   } catch (error) {
     console.error("[telegram] order notification failed:", error);
   }

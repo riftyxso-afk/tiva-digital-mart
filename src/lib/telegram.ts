@@ -14,16 +14,25 @@ function clean(value: string | null | undefined): string | null {
   return v ? v : null;
 }
 
-export async function getTelegramConfig(): Promise<{ token: string | null; chatId: string | null }> {
-  const [tokenRow, chatRow] = await Promise.all([
+export async function getTelegramConfig(): Promise<{
+  token: string | null;
+  chatId: string | null;
+  /** Set when the admin bot webhook is active (Admin → Pengaturan → Aktifkan perintah bot). */
+  webhookSecret: string | null;
+}> {
+  const [tokenRow, chatRow, secretRow] = await Promise.all([
     queryOne<{ value: string | null }>(`select value from site_settings where key = 'telegram_bot_token' limit 1`),
     queryOne<{ value: string | null }>(`select value from site_settings where key = 'telegram_admin_chat_id' limit 1`),
+    queryOne<{ value: string | null }>(`select value from site_settings where key = 'telegram_webhook_secret' limit 1`),
   ]);
   return {
     token: clean(process.env.TELEGRAM_BOT_TOKEN) ?? clean(tokenRow?.value),
     chatId: clean(process.env.TELEGRAM_ADMIN_CHAT_ID) ?? clean(chatRow?.value),
+    webhookSecret: clean(secretRow?.value),
   };
 }
+
+export type InlineKeyboard = { text: string; callback_data?: string; url?: string }[][];
 
 export function escapeTelegramHtml(text: string): string {
   return text.replace(/&/g, "&amp;").replace(/</g, "&lt;").replace(/>/g, "&gt;");
@@ -54,14 +63,19 @@ export async function telegramApi<T>(
 }
 
 /** Sends an HTML message to the admin chat. Never throws: a failed notification must not break an order. */
-export async function notifyAdminTelegram(html: string): Promise<{ ok: boolean; error?: string }> {
-  const { token, chatId } = await getTelegramConfig().catch(() => ({ token: null, chatId: null }));
-  if (!token || !chatId) return { ok: false, error: "Bot Telegram belum diatur." };
-  const res = await telegramApi(token, "sendMessage", {
-    chat_id: chatId,
+export async function notifyAdminTelegram(
+  html: string,
+  keyboard?: InlineKeyboard,
+): Promise<{ ok: boolean; error?: string }> {
+  const cfg = await getTelegramConfig().catch(() => null);
+  if (!cfg?.token || !cfg.chatId) return { ok: false, error: "Bot Telegram belum diatur." };
+  const res = await telegramApi(cfg.token, "sendMessage", {
+    chat_id: cfg.chatId,
     text: html,
     parse_mode: "HTML",
     link_preview_options: { is_disabled: true },
+    // Buttons only work while the admin bot webhook is active.
+    ...(keyboard && cfg.webhookSecret ? { reply_markup: { inline_keyboard: keyboard } } : {}),
   });
   if (!res.ok) console.error("[telegram] notify failed:", res.error);
   return res.ok ? { ok: true } : { ok: false, error: res.error };
@@ -70,6 +84,7 @@ export async function notifyAdminTelegram(html: string): Promise<{ ok: boolean; 
 export type TelegramStatus = {
   tokenSet: boolean;
   chatIdSet: boolean;
+  commandsActive: boolean;
   fromEnv: boolean;
   botUsername: string | null;
   error: string | null;
@@ -77,13 +92,19 @@ export type TelegramStatus = {
 
 /** Admin-only status: never returns the token or chat id themselves. */
 export async function getTelegramStatus(): Promise<TelegramStatus> {
-  const { token, chatId } = await getTelegramConfig();
+  const { token, chatId, webhookSecret } = await getTelegramConfig();
   const fromEnv = Boolean(clean(process.env.TELEGRAM_BOT_TOKEN));
-  if (!token) return { tokenSet: false, chatIdSet: Boolean(chatId), fromEnv, botUsername: null, error: null };
-  const me = await telegramApi<{ username?: string }>(token, "getMe");
+  if (!token) {
+    return { tokenSet: false, chatIdSet: Boolean(chatId), commandsActive: false, fromEnv, botUsername: null, error: null };
+  }
+  const [me, hook] = await Promise.all([
+    telegramApi<{ username?: string }>(token, "getMe"),
+    telegramApi<{ url?: string }>(token, "getWebhookInfo"),
+  ]);
   return {
     tokenSet: true,
     chatIdSet: Boolean(chatId),
+    commandsActive: Boolean(webhookSecret && hook.ok && hook.result.url),
     fromEnv,
     botUsername: me.ok ? (me.result.username ?? null) : null,
     error: me.ok ? null : me.error,

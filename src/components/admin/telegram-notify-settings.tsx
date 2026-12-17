@@ -4,6 +4,8 @@ import { useState, useTransition } from "react";
 import { Bell, Check, Send } from "lucide-react";
 import {
   detectTelegramChatIdAction,
+  disableTelegramBotAction,
+  enableTelegramBotAction,
   saveTelegramSettingsAction,
   sendTelegramTestAction,
 } from "@/lib/actions/telegram";
@@ -159,6 +161,47 @@ export function TelegramNotifySettings({ initialStatus }: { initialStatus: Teleg
           <Send size={13} />
           <span>Kirim Tes</span>
         </button>
+      </div>
+
+      <div className="mt-5 border-t border-[#EEF0F4] pt-4">
+        <div className="flex flex-wrap items-start justify-between gap-3">
+          <div>
+            <p className="text-xs font-bold text-[#18181B]">Panel admin di Telegram</p>
+            <p className="mt-0.5 max-w-2xl text-[11px] leading-5 text-[#71717A]">
+              Kelola pesanan (setujui bayar, kirim produk, ubah status, hapus), produk (tambah, ubah harga/stok/gambar,
+              aktif/nonaktif, hapus), dan pelanggan CRM langsung dari chat bot. Hanya chat admin di atas yang dilayani.
+              Setelah aktif, kirim <code className="font-mono">/menu</code> ke bot.
+            </p>
+          </div>
+          <span
+            className={`inline-flex items-center gap-1.5 rounded-full px-3 py-1 text-[11px] font-bold ${
+              status.commandsActive ? "bg-[#ECFDF5] text-[#15803D]" : "bg-[#F4F4F5] text-[#52525B]"
+            }`}
+          >
+            {status.commandsActive ? "Aktif" : "Nonaktif"}
+          </span>
+        </div>
+        <div className="mt-3 flex flex-wrap gap-2">
+          {status.commandsActive ? (
+            <button
+              type="button"
+              disabled={isPending}
+              onClick={() => run(disableTelegramBotAction)}
+              className="pressable h-10 rounded-xl border border-[#E8EBF1] bg-white px-4 text-xs font-bold text-[#B91C1C] hover:border-[#FECACA] hover:bg-[#FEF2F2] disabled:opacity-50"
+            >
+              Matikan perintah bot
+            </button>
+          ) : (
+            <button
+              type="button"
+              disabled={isPending || !ready}
+              onClick={() => run(enableTelegramBotAction)}
+              className="pressable h-10 rounded-xl bg-[#1B2CC1] px-5 text-xs font-bold text-white hover:bg-[#16239E] disabled:opacity-50"
+            >
+              Aktifkan perintah bot
+            </button>
+          )}
+        </div>
       </div>
     </form>
   );

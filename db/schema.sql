@@ -351,3 +351,16 @@ create table if not exists kqris_webhook_deliveries (
   received_at timestamptz not null default now(),
   processed_at timestamptz
 );
+
+-- Telegram admin bot: per-chat conversation state and processed update ids (retries are ignored).
+create table if not exists telegram_bot_state (
+  chat_id bigint primary key,
+  state text not null default 'idle',
+  data jsonb not null default '{}',
+  updated_at timestamptz not null default now()
+);
+
+create table if not exists telegram_updates (
+  update_id bigint primary key,
+  received_at timestamptz not null default now()
+);
