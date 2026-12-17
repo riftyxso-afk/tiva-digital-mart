@@ -107,7 +107,7 @@ export function ProductDetailTabs({ product }: { product: Product }) {
                 <div>
                   <p className="text-sm font-bold text-[#1B1C1C]">Support Admin Responsif</p>
                   <p className="mt-1 text-xs leading-5 text-[#64748B]">
-                    Tim admin siap membantu via WhatsApp mulai dari pembayaran hingga produk aktif dipakai.
+                    Tim admin siap membantu via Live Chat mulai dari pembayaran hingga produk aktif dipakai.
                   </p>
                 </div>
               </div>
@@ -137,7 +137,7 @@ export function ProductDetailTabs({ product }: { product: Product }) {
                   <dt className="text-[#64748B]">Metode Pengiriman</dt>
                   <dd className="font-semibold text-[#16A34A]">
                     {isDigital
-                      ? product.digital_delivery_note || "Kode Redeem Token di Website & WhatsApp"
+                      ? product.digital_delivery_note || "Dikirim admin, detail muncul di halaman Status Pesanan"
                       : "Kurir Reguler / Express (2–5 Hari Kerja)"}
                   </dd>
                 </div>
@@ -164,14 +164,14 @@ export function ProductDetailTabs({ product }: { product: Product }) {
               ? [
                   "Klik Beli Sekarang atau Tambah Keranjang, lalu lengkapi formulir checkout.",
                   "Lakukan pembayaran via QRIS, Transfer Bank, atau E-Wallet sesuai instruksi.",
-                  "Kirim bukti pembayaran ke WhatsApp admin untuk verifikasi cepat.",
+                  "Bayar pakai QRIS; pembayaran terverifikasi otomatis.",
                   "Setelah disetujui, kode Redeem Token akan muncul otomatis di halaman Status Pesanan.",
                   "Buka menu Redeem dan klik klaim untuk mengakses/mengunduh file produk digitalmu.",
                 ]
               : [
-                  "Klik Beli Sekarang dan pastikan alamat pengiriman serta nomor WhatsApp aktif.",
+                  "Klik Beli Sekarang dan pastikan alamat pengiriman serta nomor HP aktif.",
                   "Pilih metode pengiriman Reguler atau Express dan selesaikan pembayaran.",
-                  "Konfirmasikan bukti pembayaran ke WhatsApp admin.",
+                  "Bayar pakai QRIS; pembayaran terverifikasi otomatis.",
                   "Pesanan segera dikemas dan nomor resi akan diperbarui di halaman Status Pesanan.",
                 ]
             ).map((step, index) => (
@@ -197,7 +197,7 @@ export function ProductDetailTabs({ product }: { product: Product }) {
                   Transaksi untuk produk ini dilengkapi perlindungan garansi <b>{product.warranty_text || "resmi"}</b> dengan bantuan penuh dari tim admin <b>Crestt Digital</b>.
                 </p>
                 <ul className="list-disc space-y-2 pl-5">
-                  <li>Simpan nomor order (<code>CRD-...</code>) sebagai syarat klaim garansi ke admin via Live Chat / WhatsApp.</li>
+                  <li>Simpan nomor order (<code>CRD-...</code>) sebagai syarat klaim garansi ke admin via Live Chat.</li>
                   <li>Untuk produk digital, pastikan tidak melanggar ketentuan penggunaan akun (misalnya mengubah data keamanan bila dilarang pada catatan pengiriman).</li>
                   <li>Untuk produk fisik, sertakan video unboxing apabila terdapat kendala saat paket diterima.</li>
                 </ul>

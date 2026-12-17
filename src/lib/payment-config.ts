@@ -1,6 +1,7 @@
 export const paymentConfig = {
   siteUrl: process.env.NEXT_PUBLIC_SITE_URL || process.env.NEXT_PUBLIC_APP_URL || "http://localhost:3000",
-  adminWhatsApp: process.env.NEXT_PUBLIC_WHATSAPP_ADMIN || "6285155031983",
+  // Admin WhatsApp is no longer shown anywhere on the storefront.
+  adminWhatsApp: "",
   qrisImageUrl: process.env.NEXT_PUBLIC_PAYMENT_QRIS_IMAGE_URL || "",
   bankName: process.env.NEXT_PUBLIC_PAYMENT_BANK_NAME || "",
   accountNumber: process.env.NEXT_PUBLIC_PAYMENT_ACCOUNT_NUMBER || "",

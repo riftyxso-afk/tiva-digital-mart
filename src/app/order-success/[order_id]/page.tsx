@@ -1,9 +1,8 @@
 import Link from "next/link";
-import { CheckCircle2, MessageCircle } from "lucide-react";
+import { CheckCircle2 } from "lucide-react";
 import { canAccessOrderSecrets } from "@/lib/order-access";
 import { getOrder } from "@/lib/store-queries";
 import { formatRupiah, paymentStatusLabel } from "@/lib/format";
-import { whatsappUrl } from "@/lib/whatsapp";
 
 export const dynamic = "force-dynamic";
 
@@ -23,9 +22,6 @@ export default async function OrderSuccessPage({ params }: { params: Promise<{ o
 
   const authorized = await canAccessOrderSecrets(order);
 
-  const wa = whatsappUrl(
-    `Halo admin Crestt Digital, saya sudah membuat pesanan dengan nomor order: ${order.order_number}`,
-  );
 
   return (
     <section className="section-shell max-w-3xl py-10">
@@ -77,8 +73,8 @@ export default async function OrderSuccessPage({ params }: { params: Promise<{ o
         )}
 
         <div className="mt-4 rounded-xl border border-[#D5DDFB] bg-[#EEF1FD]/65 p-4 text-xs leading-5 text-[#1B2CC1]">
-          Admin Crestt Digital akan membantu verifikasi pembayaran kamu melalui WhatsApp agar pesanan segera
-          diproses.
+          Selesaikan pembayaran QRIS di halaman pembayaran. Setelah lunas, admin akan mengirim produkmu dan
+          detailnya muncul di halaman Status Pesanan.
         </div>
       </div>
 
@@ -91,15 +87,6 @@ export default async function OrderSuccessPage({ params }: { params: Promise<{ o
             Bayar via Duitku
           </a>
         )}
-        <a
-          href={wa}
-          target="_blank"
-          rel="noreferrer"
-          className="pressable inline-flex h-11 w-full items-center justify-center gap-2 rounded-xl bg-[#16A34A] px-5 text-sm font-bold text-white hover:bg-[#15803D] sm:w-auto"
-        >
-          <MessageCircle size={17} />
-          <span>Chat Admin via WhatsApp</span>
-        </a>
         <Link
           href={`/order/${order.id}`}
           className="pressable inline-flex h-11 w-full items-center justify-center rounded-xl bg-[#1B2CC1] px-5 text-sm font-bold text-white hover:bg-[#16239E] sm:w-auto"

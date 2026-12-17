@@ -120,7 +120,7 @@ export function LiveOrderStatus({ initialOrder }: { initialOrder: LiveOrder }) {
             <div>
               <p className="text-sm font-extrabold text-[#18181B]">Verifikasi Kepemilikan Pesanan</p>
               <p className="mt-0.5 text-xs text-[#64748B]">
-                Demi keamanan akun digital, masukkan <b>Email</b> atau <b>Nomor WhatsApp</b> yang dipakai saat checkout
+                Demi keamanan akun digital, masukkan <b>Email</b> atau <b>Nomor HP</b> yang dipakai saat checkout
                 untuk melihat bukti bayar, token redeem, akun 2FA, dan file .txt.
               </p>
             </div>

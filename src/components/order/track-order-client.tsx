@@ -261,7 +261,7 @@ export function TrackOrderClient() {
   const runSearch = useCallback(async (q: string) => {
     const trimmed = q.trim();
     if (trimmed.length < 3) {
-      setError("Masukkan minimal 3 karakter Nomor Order (TDM-...) atau Nomor WhatsApp.");
+      setError("Masukkan minimal 3 karakter Nomor Order (TDM-...) atau Nomor HP.");
       return;
     }
     setLoading(true);
@@ -350,7 +350,7 @@ export function TrackOrderClient() {
           </h1>
           <p className="mt-2 text-sm text-[#64748B]">
             Masukkan Nomor Order (<span className="font-mono font-semibold text-[#1B2CC1]">CRD-...</span>) atau Nomor
-            WhatsApp yang dipakai saat checkout.
+            HP yang dipakai saat checkout.
           </p>
 
           <form
@@ -769,7 +769,7 @@ export function TrackOrderClient() {
             <h2 className="mt-4 text-lg font-extrabold text-[#0F172A]">Pesanan Tidak Ditemukan</h2>
             <p className="mt-1.5 text-sm leading-6 text-[#64748B]">
               Kami tidak menemukan order dengan kata kunci <span className="font-mono font-bold text-[#0F172A]">{queryInput}</span>.
-              Pastikan nomor order (contoh <span className="font-mono">CRD-...</span>) atau nomor WhatsApp sudah sesuai.
+              Pastikan nomor order (contoh <span className="font-mono">CRD-...</span>) atau nomor HP sudah sesuai.
             </p>
             <div className="mt-5 flex flex-wrap justify-center gap-2.5">
               <button
@@ -797,9 +797,9 @@ export function TrackOrderClient() {
               <div className="flex h-10 w-10 items-center justify-center rounded-xl bg-[#EEF1FD] text-[#1B2CC1]">
                 <Search size={18} />
               </div>
-              <h3 className="mt-3 text-sm font-extrabold text-[#0F172A]">1. Masukkan Order ID / WA</h3>
+              <h3 className="mt-3 text-sm font-extrabold text-[#0F172A]">1. Masukkan Order ID / No. HP</h3>
               <p className="mt-1 text-xs leading-5 text-[#64748B]">
-                Cukup ketik kode invoice <span className="font-mono">CRD-...</span> atau nomor WhatsApp yang digunakan saat checkout.
+                Cukup ketik kode invoice <span className="font-mono">CRD-...</span> atau nomor HP yang digunakan saat checkout.
               </p>
             </div>
             <div className="rounded-2xl border border-[#E8EBF1] bg-white p-5">

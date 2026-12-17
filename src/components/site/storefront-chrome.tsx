@@ -35,7 +35,7 @@ export function StorefrontChrome({
       <Navbar settings={settings} />
       <main className="flex-1">{children}</main>
       <Footer settings={settings} />
-      {!hideFloatingChat && <FloatingChatWidget adminWhatsApp={settings.adminWhatsApp} />}
+      {!hideFloatingChat && <FloatingChatWidget />}
       <PromoPopup popup={popup} />
     </>
   );

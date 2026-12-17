@@ -98,7 +98,7 @@ export default function RedeemPage() {
               Redeem Produk Digital
             </h1>
             <p className="mt-1 text-sm text-[#64748B]">
-              Masukkan kode token dari halaman Status Pesanan atau WhatsApp admin untuk membuka akun (Email, PW, 2FA),
+              Masukkan kode token dari halaman Status Pesanan untuk membuka akun (Email, PW, 2FA),
               file .txt, dan tautan produk digitalmu.
             </p>
           </div>

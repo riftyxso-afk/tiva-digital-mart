@@ -29,7 +29,7 @@ export async function POST(
   const contact = String(body.contact ?? "").trim();
   if (contact.length < 5) {
     return NextResponse.json(
-      { ok: false, error: "Masukkan email atau nomor WhatsApp yang dipakai saat checkout." },
+      { ok: false, error: "Masukkan email atau nomor HP yang dipakai saat checkout." },
       { status: 400 },
     );
   }
@@ -54,7 +54,7 @@ export async function POST(
 
   if (!emailMatch && !phoneMatch) {
     return NextResponse.json(
-      { ok: false, error: "Email atau nomor WhatsApp tidak cocok dengan pesanan ini." },
+      { ok: false, error: "Email atau nomor HP tidak cocok dengan pesanan ini." },
       { status: 403 },
     );
   }

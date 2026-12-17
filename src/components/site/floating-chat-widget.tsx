@@ -8,7 +8,6 @@ import {
   Bot,
   Headphones,
   Menu,
-  MessageCircle,
   MessageSquarePlus,
   MessageSquareText,
   MoreVertical,
@@ -18,7 +17,6 @@ import {
   X,
 } from "lucide-react";
 import { TypingDots } from "@/components/chat/typing-dots";
-import { whatsappUrl } from "@/lib/whatsapp";
 import type { ChatMessage, ChatSession } from "@/types/store";
 
 const STORAGE_TOKEN_KEY = "tiva_chat_session_token_v1";
@@ -56,7 +54,7 @@ function formatClock(iso: string) {
   return new Date(iso).toLocaleTimeString("id-ID", { hour: "2-digit", minute: "2-digit" });
 }
 
-export function FloatingChatWidget({ adminWhatsApp }: { adminWhatsApp?: string }) {
+export function FloatingChatWidget() {
   const [open, setOpen] = useState(false);
   const [session, setSession] = useState<ChatSession | null>(null);
   const [messages, setMessages] = useState<ChatMessage[]>([]);
@@ -274,7 +272,6 @@ export function FloatingChatWidget({ adminWhatsApp }: { adminWhatsApp?: string }
   const isHumanMode = session?.mode === "human";
   const hasConversation =
     messages.some((m) => m.sender_role === "customer" || m.sender_role === "admin") || Boolean(optimisticPrompt);
-  const waHref = whatsappUrl(undefined, adminWhatsApp);
 
   return (
     <div
@@ -377,15 +374,6 @@ export function FloatingChatWidget({ adminWhatsApp }: { adminWhatsApp?: string }
                       <span>Track Order</span>
                     </Link>
 
-                    <a
-                      href={waHref}
-                      target="_blank"
-                      rel="noreferrer"
-                      className="flex w-full items-center gap-2 rounded-xl px-3 py-2 text-xs font-bold text-[#15803D] hover:bg-[#ECFDF5]"
-                    >
-                      <MessageCircle size={14} />
-                      <span>WhatsApp Admin</span>
-                    </a>
 
                     <button
                       type="button"
@@ -421,7 +409,7 @@ export function FloatingChatWidget({ adminWhatsApp }: { adminWhatsApp?: string }
                 <input
                   value={customerPhone}
                   onChange={(e) => setCustomerPhone(e.target.value)}
-                  placeholder="No. WhatsApp"
+                  placeholder="No. HP"
                   className="h-8 rounded-lg border border-[#D7DCE6] bg-white px-2.5 font-mono text-xs outline-none focus:border-[#1B2CC1]"
                 />
               </div>

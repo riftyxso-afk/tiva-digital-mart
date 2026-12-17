@@ -20,7 +20,7 @@ export async function createOrderAction(payload: {
     const firstIssue = parsed.error.issues[0]?.message;
     return {
       ok: false as const,
-      error: firstIssue || "Pastikan Nomor WhatsApp dan Email aktif sudah terisi dengan benar.",
+      error: firstIssue || "Pastikan Nomor HP dan Email aktif sudah terisi dengan benar.",
     };
   }
   if (!Array.isArray(payload.items) || !payload.items.length) {

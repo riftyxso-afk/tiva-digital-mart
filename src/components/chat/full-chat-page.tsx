@@ -7,7 +7,6 @@ import {
   Bot,
   Headphones,
   Menu,
-  MessageCircle,
   MessageSquarePlus,
   MoreVertical,
   PackageSearch,
@@ -16,7 +15,6 @@ import {
   X,
 } from "lucide-react";
 import { TypingDots } from "@/components/chat/typing-dots";
-import { whatsappUrl } from "@/lib/whatsapp";
 import type { ChatMessage, ChatSession } from "@/types/store";
 
 const STORAGE_TOKEN_KEY = "tiva_chat_session_token_v1";
@@ -54,7 +52,7 @@ function formatClock(iso: string) {
   return new Date(iso).toLocaleTimeString("id-ID", { hour: "2-digit", minute: "2-digit" });
 }
 
-export function FullChatPage({ adminWhatsApp }: { adminWhatsApp?: string }) {
+export function FullChatPage() {
   const [session, setSession] = useState<ChatSession | null>(null);
   const [messages, setMessages] = useState<ChatMessage[]>([]);
   const [draft, setDraft] = useState("");
@@ -251,7 +249,6 @@ export function FullChatPage({ adminWhatsApp }: { adminWhatsApp?: string }) {
   const isHumanMode = session?.mode === "human";
   const hasConversation =
     messages.some((m) => m.sender_role === "customer" || m.sender_role === "admin") || Boolean(optimisticPrompt);
-  const waHref = whatsappUrl(undefined, adminWhatsApp);
 
   return (
     <div className="flex min-h-[calc(100dvh-120px)] items-center justify-center bg-[#F4F5F8] px-3 py-4 sm:px-4 sm:py-10">
@@ -346,15 +343,6 @@ export function FullChatPage({ adminWhatsApp }: { adminWhatsApp?: string }) {
                     <span>Lacak Pesanan (Track Order)</span>
                   </Link>
 
-                  <a
-                    href={waHref}
-                    target="_blank"
-                    rel="noreferrer"
-                    className="flex w-full items-center gap-2.5 rounded-xl px-3 py-2.5 text-xs font-bold text-[#15803D] hover:bg-[#ECFDF5]"
-                  >
-                    <MessageCircle size={15} />
-                    <span>Buka WhatsApp Admin</span>
-                  </a>
                 </div>
               )}
             </div>
@@ -378,7 +366,7 @@ export function FullChatPage({ adminWhatsApp }: { adminWhatsApp?: string }) {
               <input
                 value={customerPhone}
                 onChange={(e) => setCustomerPhone(e.target.value)}
-                placeholder="Nomor WhatsApp"
+                placeholder="Nomor HP"
                 className="h-9 rounded-xl border border-[#DCE2EE] bg-white px-3 font-mono text-xs outline-none focus:border-[#1B2CC1]"
               />
             </div>

@@ -5,7 +5,7 @@ import { IBM_Plex_Mono, Plus_Jakarta_Sans } from "next/font/google";
 import { CartProvider } from "@/components/cart/cart-provider";
 import { NavigationLoader } from "@/components/site/navigation-loader";
 import { StorefrontChrome } from "@/components/site/storefront-chrome";
-import { getActivePromoPopup, getSiteSettings } from "@/lib/settings";
+import { getActivePromoPopup, getSiteSettings, toPublicSettings } from "@/lib/settings";
 import "./globals.css";
 
 const plusJakartaSans = Plus_Jakarta_Sans({
@@ -37,7 +37,7 @@ export default async function RootLayout({ children }: Readonly<{ children: Reac
         </Suspense>
         <ClerkProvider>
           <CartProvider>
-          <StorefrontChrome settings={settings} popup={popup}>
+          <StorefrontChrome settings={toPublicSettings(settings)} popup={popup}>
           {children}
           </StorefrontChrome>
           </CartProvider>

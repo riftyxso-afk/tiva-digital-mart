@@ -2,7 +2,7 @@ import { z } from "zod";
 
 export const checkoutSchema = z.object({
   customer_name: z.string().trim().optional().or(z.literal("")),
-  customer_phone: z.string().trim().min(9, "Nomor WhatsApp / HP tidak valid"),
+  customer_phone: z.string().trim().min(9, "Nomor HP tidak valid"),
   customer_email: z.string().trim().email("Email wajib diisi dengan format yang valid"),
   address: z.string().trim().optional().or(z.literal("")),
   province: z.string().trim().optional().or(z.literal("")),
@@ -10,7 +10,7 @@ export const checkoutSchema = z.object({
   district: z.string().trim().optional().or(z.literal("")),
   postal_code: z.string().trim().optional().or(z.literal("")),
   note: z.string().optional(),
-  payment_method: z.string().min(1, "Pilih metode pembayaran"),
+  payment_method: z.literal("qris", { error: "Pembayaran hanya tersedia lewat QRIS." }),
   shipping_method: z.string().min(1, "Pilih metode pengiriman").optional().default("digital"),
 });
 

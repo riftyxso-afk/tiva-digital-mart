@@ -1,5 +1,5 @@
 import Link from "next/link";
-import { MessageCircle, ShieldAlert, ShieldCheck } from "lucide-react";
+import { ShieldAlert, ShieldCheck } from "lucide-react";
 import { KqrisPaymentPanel } from "@/components/order/kqris-payment-panel";
 import { PaymentProofUploader } from "@/components/order/payment-proof-uploader";
 import {
@@ -12,14 +12,13 @@ import {
 import { canAccessOrderSecrets } from "@/lib/order-access";
 import { getOrder } from "@/lib/store-queries";
 import { formatRupiah, orderStatusLabel, paymentMethodLabel, paymentStatusLabel } from "@/lib/format";
-import { getSiteSettings } from "@/lib/settings";
-import { createAdminPaymentConfirmationMessage, whatsappUrl } from "@/lib/whatsapp";
+import { getSiteSettings, toPublicSettings } from "@/lib/settings";
 
 export const dynamic = "force-dynamic";
 
 export default async function PaymentInstructionPage({ params }: { params: Promise<{ order_id: string }> }) {
   const { order_id } = await params;
-  const [order, paymentSettings] = await Promise.all([getOrder(order_id), getSiteSettings()]);
+  const [order, paymentSettings] = await Promise.all([getOrder(order_id), getSiteSettings().then(toPublicSettings)]);
 
   if (!order) {
     return (
@@ -32,7 +31,6 @@ export default async function PaymentInstructionPage({ params }: { params: Promi
   }
 
   const authorized = await canAccessOrderSecrets(order);
-  const message = createAdminPaymentConfirmationMessage(order);
 
   // Dynamic QRIS via KQRIS: only for QRIS orders that are still unpaid, and only for the order's owner,
   // so bots or strangers opening the link never spend a QRIS fee.
@@ -119,7 +117,7 @@ export default async function PaymentInstructionPage({ params }: { params: Promi
                 <div>
                   <h2 className="text-base font-extrabold text-[#1B1C1C]">Verifikasi Kepemilikan Pesanan</h2>
                   <p className="mt-1 text-xs leading-5 text-[#64748B]">
-                    Untuk melindungi pesanan Anda, verifikasi dulu email atau nomor WhatsApp di halaman Status Pesanan
+                    Untuk melindungi pesanan Anda, verifikasi dulu email atau nomor HP di halaman Status Pesanan
                     sebelum mengunggah atau melihat bukti transfer.
                   </p>
                   <Link
@@ -176,18 +174,9 @@ export default async function PaymentInstructionPage({ params }: { params: Promi
             )}
           </div>
 
-          <a
-            href={whatsappUrl(message, paymentSettings.adminWhatsApp)}
-            target="_blank"
-            rel="noreferrer"
-            className="pressable mt-6 flex h-11 items-center justify-center gap-2 rounded-xl bg-[#16A34A] px-5 text-sm font-bold text-white hover:bg-[#15803D]"
-          >
-            <MessageCircle size={18} />
-            <span>Konfirmasi via WhatsApp</span>
-          </a>
           <Link
             href={`/order/${order.id}`}
-            className="pressable mt-2.5 flex h-11 items-center justify-center rounded-xl bg-[#1B2CC1] px-5 text-sm font-bold text-white hover:bg-[#16239E]"
+            className="pressable mt-6 flex h-11 items-center justify-center rounded-xl bg-[#1B2CC1] px-5 text-sm font-bold text-white hover:bg-[#16239E]"
           >
             Cek Status &amp; Terima Produk
           </Link>

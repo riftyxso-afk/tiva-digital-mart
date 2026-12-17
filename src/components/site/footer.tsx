@@ -1,19 +1,11 @@
 import Image from "next/image";
 import Link from "next/link";
-import { MessageCircle, Send, ShieldCheck } from "lucide-react";
+import { Send, ShieldCheck } from "lucide-react";
 import { isValidImageUrl } from "@/lib/image";
-import { whatsappUrl } from "@/lib/whatsapp";
 import type { SiteSettings } from "@/types/store";
 
 const paymentBadges = [
   { name: "QRIS", src: "/images/payments/qris.svg", heightClass: "h-4" },
-  { name: "BCA", src: "/images/payments/bca.svg", heightClass: "h-3.5" },
-  { name: "Mandiri", src: "/images/payments/mandiri.svg", heightClass: "h-3.5" },
-  { name: "SeaBank", src: "/images/payments/seabank.svg", heightClass: "h-4" },
-  { name: "GoPay", src: "/images/payments/gopay.svg", heightClass: "h-3.5" },
-  { name: "OVO", src: "/images/payments/ovo.svg", heightClass: "h-3.5" },
-  { name: "DANA", src: "/images/payments/dana.svg", heightClass: "h-3.5" },
-  { name: "ShopeePay", src: "/images/payments/shopeepay.svg", heightClass: "h-4" },
 ];
 
 function splitBrandName(name: string) {
@@ -28,7 +20,6 @@ export function Footer({ settings }: { settings?: SiteSettings }) {
   const brandName = settings?.brandText || "Crestt Digital";
   const brand = splitBrandName(brandName);
   const logoSrc = isValidImageUrl(settings?.logoUrl) ? settings!.logoUrl : "/images/crestt-logo.png";
-  const waLink = whatsappUrl(undefined, settings?.adminWhatsApp);
 
   return (
     <footer className="mt-16 border-t border-[#E5E7EB] bg-white text-[#434653]">
@@ -67,15 +58,6 @@ export function Footer({ settings }: { settings?: SiteSettings }) {
           <div className="mt-5">
             <p className="text-[11px] font-bold uppercase tracking-wider text-[#94A3B8]">Media Sosial</p>
             <div className="mt-2.5 flex items-center gap-2">
-              <a
-                href={waLink}
-                target="_blank"
-                rel="noreferrer"
-                aria-label="WhatsApp Admin"
-                className="flex h-9 w-9 items-center justify-center rounded-lg border border-[#E5E7EB] text-[#434653] transition-colors hover:border-[#1B2CC1]/40 hover:bg-[#EEF1FD] hover:text-[#1B2CC1]"
-              >
-                <MessageCircle size={16} />
-              </a>
               <Link
                 href="/products"
                 aria-label="Katalog Instagram"
@@ -189,9 +171,9 @@ export function Footer({ settings }: { settings?: SiteSettings }) {
               </Link>
             </li>
             <li>
-              <a href={waLink} target="_blank" rel="noreferrer" className="transition-colors hover:text-[#1B2CC1]">
-                Hubungi Admin WhatsApp
-              </a>
+              <Link href="/chat" className="transition-colors hover:text-[#1B2CC1]">
+                Live Chat Admin
+              </Link>
             </li>
           </ul>
         </div>
@@ -217,7 +199,7 @@ export function Footer({ settings }: { settings?: SiteSettings }) {
             ))}
           </div>
           <p className="mt-3 text-[12px] leading-5 text-[#64748B]">
-            Transaksi praktis dengan verifikasi cepat &amp; pendampingan langsung via WhatsApp.
+            Bayar pakai QRIS dari e-wallet atau m-banking apa pun, terverifikasi otomatis.
           </p>
         </div>
       </div>

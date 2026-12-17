@@ -14,7 +14,6 @@ import { CategoryStrip } from "@/components/home/category-strip";
 import { ProductGrid } from "@/components/products/product-grid";
 import { getCategories, getProducts } from "@/lib/store-queries";
 import { getSiteSettings } from "@/lib/settings";
-import { whatsappUrl } from "@/lib/whatsapp";
 
 const featuredHighlights = [
   { label: "AI Prompt", dot: "bg-[#1B2CC1]" },
@@ -31,11 +30,11 @@ const faqs = [
   ],
   [
     "Metode pembayaran apa saja yang didukung?",
-    "Kami mendukung QRIS, Transfer Bank (BCA, Mandiri, SeaBank), serta E-Wallet (GoPay, OVO, DANA, ShopeePay).",
+    "Pembayaran hanya lewat QRIS. QRIS bisa di-scan pakai e-wallet atau m-banking apa pun dan terverifikasi otomatis.",
   ],
   [
     "Bagaimana cara klaim produk digital?",
-    "Setelah pembayaran diverifikasi admin, kamu akan menerima kode Redeem Token di halaman Status Pesanan dan WhatsApp untuk langsung membuka file di menu Redeem.",
+    "Setelah pembayaran QRIS terverifikasi, admin akan mengirim produkmu. Detailnya muncul di halaman Status Pesanan.",
   ],
   [
     "Berapa lama estimasi pengiriman produk fisik?",
@@ -56,7 +55,6 @@ export default async function Home() {
 
   const brandName = settings.brandText || "Crestt Digital";
   const brandFirst = brandName.trim().split(/\s+/)[0] || "Crestt";
-  const waLink = whatsappUrl(undefined, settings.adminWhatsApp);
 
   const recommendedProducts = allProducts.slice(0, 12);
   const promoProducts = allProducts
@@ -66,24 +64,14 @@ export default async function Home() {
 
   const channels = [
     {
-      tag: "SALURAN RESMI",
-      tagStyle: "bg-[#ECFDF5] text-[#15803D]",
-      iconBg: "bg-[#ECFDF5] text-[#16A34A]",
-      title: "Join Saluran WhatsApp",
-      desc: "Update promo & info restock resmi",
-      href: waLink,
-      external: true,
-      icon: "wa" as const,
-    },
-    {
-      tag: "KONSULTASI CEPAT",
-      tagStyle: "bg-[#ECFDF5] text-[#15803D]",
-      iconBg: "bg-[#ECFDF5] text-[#16A34A]",
-      title: "Chat Admin WhatsApp",
+      tag: "LIVE CHAT",
+      tagStyle: "bg-[#EEF1FD] text-[#1B2CC1]",
+      iconBg: "bg-[#EEF1FD] text-[#1B2CC1]",
+      title: "Chat Admin",
       desc: "Tanya stok, rekomendasi & bantuan order",
-      href: waLink,
-      external: true,
-      icon: "wa" as const,
+      href: "/chat",
+      external: false,
+      icon: "chat" as const,
     },
     {
       tag: "REDEEM INSTAN",
@@ -230,12 +218,12 @@ export default async function Home() {
           </span>
         </div>
 
-        <div className="mt-4 grid gap-3 sm:grid-cols-2 lg:grid-cols-4">
+        <div className="mt-4 grid gap-3 sm:grid-cols-2 lg:grid-cols-3">
           {channels.map((ch) => {
             const inner = (
               <>
                 <div className={`flex h-10 w-10 shrink-0 items-center justify-center rounded-xl ${ch.iconBg}`}>
-                  {ch.icon === "wa" ? (
+                  {ch.icon === "chat" ? (
                     <MessageCircle size={18} />
                   ) : ch.icon === "ticket" ? (
                     <Ticket size={18} />

@@ -33,7 +33,7 @@ export async function GET(request: NextRequest) {
   const rawQuery = (request.nextUrl.searchParams.get("q") ?? "").trim();
   if (rawQuery.length < 6) {
     return NextResponse.json(
-      { ok: false, error: "Masukkan Nomor Order lengkap (CRD-...) atau Nomor WhatsApp aktif." },
+      { ok: false, error: "Masukkan Nomor Order lengkap (CRD-...) atau Nomor HP aktif." },
       { status: 400 },
     );
   }

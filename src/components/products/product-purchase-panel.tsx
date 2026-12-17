@@ -17,7 +17,7 @@ import {
 } from "lucide-react";
 import { AddToCartButton } from "@/components/products/add-to-cart-button";
 import { formatRupiah } from "@/lib/format";
-import { whatsappUrl } from "@/lib/whatsapp";
+import Link from "next/link";
 import type { Product } from "@/types/store";
 
 export function ProductShareBar({ productName }: { productName: string }) {
@@ -69,10 +69,8 @@ export function ProductShareBar({ productName }: { productName: string }) {
 
 export function ProductPurchasePanel({
   product,
-  adminWhatsApp,
 }: {
   product: Product;
-  adminWhatsApp?: string;
 }) {
   const [quantity, setQuantity] = useState(1);
   const maxStock = Math.max(1, product.stock || 1);
@@ -80,7 +78,6 @@ export function ProductPurchasePanel({
   const discount = hasDiscount
     ? Math.max(1, Math.round((1 - product.price / (product.compare_at_price as number)) * 100))
     : null;
-  const waHref = whatsappUrl(`Halo admin, saya ingin bertanya tentang produk ${product.name}.`, adminWhatsApp);
 
   return (
     <div className="flex flex-col">
@@ -269,16 +266,14 @@ export function ProductPurchasePanel({
 
       {/* CTA Action Row (Exact Moonpedia Layout) */}
       <div className="mt-5 flex items-center gap-2.5">
-        <a
-          href={waHref}
-          target="_blank"
-          rel="noreferrer"
+        <Link
+          href="/chat"
           aria-label="Chat penjual"
-          title="Chat penjual via WhatsApp"
+          title="Chat penjual via Live Chat"
           className="pressable flex h-11 w-11 shrink-0 items-center justify-center rounded-xl border border-[#E5E7EB] bg-white text-[#434653] hover:border-[#1B2CC1]/40 hover:bg-[#EEF1FD] hover:text-[#1B2CC1]"
         >
           <MessageSquareText size={18} />
-        </a>
+        </Link>
         <div className="flex-1">
           <AddToCartButton product={product} quantity={quantity} variant="outline" />
         </div>

@@ -8,7 +8,6 @@ import { RecommendedProducts } from "@/components/products/recommended-products"
 import { getProductBySlug } from "@/lib/store-queries";
 import { isValidImageUrl, resolveProductImage } from "@/lib/image";
 import { getSiteSettings } from "@/lib/settings";
-import { whatsappUrl } from "@/lib/whatsapp";
 
 export default async function ProductDetailPage({ params }: { params: Promise<{ slug: string }> }) {
   const { slug } = await params;
@@ -18,7 +17,6 @@ export default async function ProductDetailPage({ params }: { params: Promise<{ 
   const imageSrc = resolveProductImage(product);
   const logoSrc = isValidImageUrl(settings.logoUrl) ? settings.logoUrl : "/images/crestt-logo.png";
   const brandName = settings.brandText || "Crestt Digital";
-  const waHref = whatsappUrl(`Halo admin ${brandName}, saya mau tanya produk ${product.name}.`, settings.adminWhatsApp);
 
   return (
     <section className="section-shell py-6">
@@ -89,7 +87,7 @@ export default async function ProductDetailPage({ params }: { params: Promise<{ 
           </div>
 
           {/* Right Info & Purchase Column */}
-          <ProductPurchasePanel product={product} adminWhatsApp={settings.adminWhatsApp} />
+          <ProductPurchasePanel product={product} />
         </div>
       </div>
 
@@ -114,7 +112,7 @@ export default async function ProductDetailPage({ params }: { params: Promise<{ 
                 Official Store
               </span>
             </div>
-            <p className="mt-0.5 text-xs text-[#64748B]">Aktif setiap hari · Respon cepat via WhatsApp · Indonesia</p>
+            <p className="mt-0.5 text-xs text-[#64748B]">Aktif setiap hari · Respon cepat via Live Chat · Indonesia</p>
           </div>
         </div>
 
@@ -139,15 +137,13 @@ export default async function ProductDetailPage({ params }: { params: Promise<{ 
         </div>
 
         <div className="flex items-center gap-2">
-          <a
-            href={waHref}
-            target="_blank"
-            rel="noreferrer"
+          <Link
+            href="/chat"
             className="pressable inline-flex h-10 items-center gap-1.5 rounded-xl border border-[#E5E7EB] bg-white px-4 text-xs font-bold text-[#1B1C1C] hover:border-[#1B2CC1]/40 hover:text-[#1B2CC1]"
           >
             <MessageSquareText size={14} />
             <span>Chat Penjual</span>
-          </a>
+          </Link>
           <Link
             href="/products"
             className="pressable inline-flex h-10 items-center gap-1.5 rounded-xl bg-[#1B2CC1] px-4 text-xs font-bold text-white hover:bg-[#16239E]"

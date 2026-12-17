@@ -25,40 +25,6 @@ const paymentCards: PaymentCardDef[] = [
     sub: "Scan QRIS · Semua E-Wallet & Bank",
     logos: [{ src: "/images/payments/qris.svg", alt: "QRIS", heightClass: "h-6" }],
   },
-  {
-    value: "gopay",
-    label: "GoPay (TF Nomor)",
-    sub: "Transfer nomor GoPay + kirim bukti TF",
-    logos: [{ src: "/images/payments/gopay.svg", alt: "GoPay", heightClass: "h-5" }],
-  },
-  {
-    value: "shopeepay",
-    label: "ShopeePay (TF Nomor)",
-    sub: "Transfer nomor ShopeePay + kirim bukti TF",
-    logos: [{ src: "/images/payments/shopeepay.svg", alt: "ShopeePay", heightClass: "h-6" }],
-  },
-  {
-    value: "dana",
-    label: "DANA (TF Nomor)",
-    sub: "Transfer nomor DANA + kirim bukti TF",
-    logos: [{ src: "/images/payments/dana.svg", alt: "DANA", heightClass: "h-5" }],
-  },
-  {
-    value: "ovo",
-    label: "OVO (TF Nomor)",
-    sub: "Transfer nomor OVO + kirim bukti TF",
-    logos: [{ src: "/images/payments/ovo.svg", alt: "OVO", heightClass: "h-[18px]" }],
-  },
-  {
-    value: "transfer_bank",
-    label: "Transfer Bank",
-    sub: "BCA / Mandiri / SeaBank + bukti TF",
-    logos: [
-      { src: "/images/payments/bca.svg", alt: "BCA", heightClass: "h-4" },
-      { src: "/images/payments/mandiri.svg", alt: "Mandiri", heightClass: "h-4" },
-      { src: "/images/payments/seabank.svg", alt: "SeaBank", heightClass: "h-4" },
-    ],
-  },
 ];
 
 const shippingOptions = [
@@ -207,7 +173,7 @@ export default function CheckoutPage() {
         <div>
           <h1 className="text-2xl font-extrabold tracking-tight text-[#1B1C1C]">Checkout Pesanan</h1>
           <p className="mt-1 text-sm text-[#64748B]">
-            Cukup isi nomor HP/WhatsApp &amp; email aktif, pilih pembayaran, lalu admin mengirim produk digital Anda.
+            Cukup isi nomor HP &amp; email aktif, pilih pembayaran, lalu admin mengirim produk digital Anda.
           </p>
         </div>
         <span className="inline-flex items-center gap-1.5 rounded-full border border-[#BBF7D0] bg-[#ECFDF5] px-3 py-1 text-xs font-bold text-[#15803D]">
@@ -222,7 +188,7 @@ export default function CheckoutPage() {
           <div className="rounded-2xl border border-[#E5E7EB] bg-white p-5 shadow-[0_2px_10px_rgba(15,23,42,0.03)] sm:p-6">
             <h2 className="text-base font-extrabold text-[#1B1C1C]">Detail Pembeli &amp; Pengiriman</h2>
             <p className="mt-0.5 text-xs text-[#64748B]">
-              Pastikan nomor WhatsApp aktif untuk menerima konfirmasi &amp; token produk digital.
+              Pastikan nomor HP &amp; email aktif agar admin bisa menghubungi Anda.
             </p>
 
             <input type="hidden" name="shipping_method" value={effectiveShipping} />
@@ -231,7 +197,7 @@ export default function CheckoutPage() {
               <label className="grid gap-1.5 text-xs font-semibold text-[#434653]">
                 <span className="inline-flex items-center gap-1.5">
                   <Phone size={13} className="text-[#1B2CC1]" />
-                  <span>Nomor WhatsApp / HP *</span>
+                  <span>Nomor HP *</span>
                 </span>
                 <input
                   name="customer_phone"

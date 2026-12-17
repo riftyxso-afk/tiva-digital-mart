@@ -27,12 +27,9 @@ export function PaymentProofUploader({
   initialProofNote?: string | null;
   initialSubmittedAt?: string | null;
 }) {
-  const normalizedInitial: ChannelKey =
-    (["qris", "gopay", "shopeepay", "dana", "ovo", "transfer_bank"] as const).includes(
-      initialMethod as ChannelKey,
-    )
-      ? (initialMethod as ChannelKey)
-      : "qris";
+  // Only QRIS is offered now; older orders with other methods also land on the QRIS tab.
+  void initialMethod;
+  const normalizedInitial: ChannelKey = "qris";
 
   const [activeChannel, setActiveChannel] = useState<ChannelKey>(normalizedInitial);
   const [copiedKey, setCopiedKey] = useState("");
@@ -106,11 +103,6 @@ export function PaymentProofUploader({
 
   const channelTabs: { key: ChannelKey; label: string; logo: string }[] = [
     { key: "qris", label: "QRIS", logo: "/images/payments/qris.svg" },
-    { key: "gopay", label: "GoPay", logo: "/images/payments/gopay.svg" },
-    { key: "shopeepay", label: "ShopeePay", logo: "/images/payments/shopeepay.svg" },
-    { key: "dana", label: "DANA", logo: "/images/payments/dana.svg" },
-    { key: "ovo", label: "OVO", logo: "/images/payments/ovo.svg" },
-    { key: "transfer_bank", label: "Transfer Bank", logo: "/images/payments/bca.svg" },
   ];
 
   const numberInfo: Record<Exclude<ChannelKey, "qris">, { title: string; number: string; holder: string }> = {

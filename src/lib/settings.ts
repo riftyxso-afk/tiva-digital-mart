@@ -94,6 +94,23 @@ export async function getSiteSettings(): Promise<SiteSettings> {
   return settings;
 }
 
+/**
+ * Settings safe to send to the browser: phone numbers, e-wallet numbers and bank account numbers are
+ * blanked so they never appear in page HTML or client payloads. Payments are QRIS-only.
+ */
+export function toPublicSettings(settings: SiteSettings): SiteSettings {
+  return {
+    ...settings,
+    adminWhatsApp: "",
+    accountNumber: "",
+    ewalletNumber: "",
+    gopayNumber: "",
+    shopeepayNumber: "",
+    danaNumber: "",
+    ovoNumber: "",
+  };
+}
+
 export async function getActivePromoPopup(): Promise<PromoPopup | null> {
   const row = await queryOne<Record<string, unknown>>(
     `select *

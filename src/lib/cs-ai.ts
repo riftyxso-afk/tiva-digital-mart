@@ -68,18 +68,8 @@ async function buildStoreContext(userMessage: string) {
         .join("\n")
     : "Belum ada kode promo aktif.";
 
-  const paymentMethods = [
-    settings.qrisImageUrl ? "QRIS (scan langsung di halaman pembayaran)" : "QRIS",
-    settings.gopayNumber ? `GoPay (${settings.gopayNumber} a.n. ${settings.gopayName || settings.brandText})` : "GoPay",
-    settings.shopeepayNumber
-      ? `ShopeePay (${settings.shopeepayNumber} a.n. ${settings.shopeepayName || settings.brandText})`
-      : "ShopeePay",
-    settings.danaNumber ? `DANA (${settings.danaNumber} a.n. ${settings.danaName || settings.brandText})` : "DANA",
-    settings.ovoNumber ? `OVO (${settings.ovoNumber} a.n. ${settings.ovoName || settings.brandText})` : "OVO",
-    settings.accountNumber
-      ? `Transfer Bank ${settings.bankName} (${settings.accountNumber} a.n. ${settings.accountName})`
-      : "Transfer Bank",
-  ].join(", ");
+  const paymentMethods =
+    "QRIS saja (scan di halaman pembayaran, terverifikasi otomatis; e-wallet dan m-banking apa pun bisa scan). Tidak menerima transfer GoPay, ShopeePay, DANA, OVO, atau bank.";
 
   return {
     settings,
@@ -260,32 +250,16 @@ export async function generateCsAiReply(input: {
     return {
       escalateToAdmin: false,
       provider: "db-grounded",
-      reply: `${ctx.orderContext.trim()}\n\nJika sudah melakukan pembayaran, kakak bisa langsung unggah screenshot **Bukti Transfer** di halaman Instruksi Pembayaran atau klik **Hubungkan ke Admin** untuk verifikasi cepat.`,
+      reply: `${ctx.orderContext.trim()}\n\nPembayaran QRIS terverifikasi otomatis. Setelah lunas, admin akan mengirim produknya. Butuh bantuan? Klik **Hubungkan ke Admin**.`,
     };
   }
 
   if (/(bayar|qris|gopay|shopeepay|dana|ovo|transfer|rekening|bukti|tf)/i.test(lower)) {
     const lines: string[] = [
-      `Kami menerima pembayaran via **QRIS**, **GoPay**, **ShopeePay**, **DANA**, **OVO**, dan **Transfer Bank**:`,
+      `Pembayaran di ${ctx.settings.brandText || "toko kami"} hanya lewat **QRIS**. Bisa di-scan pakai e-wallet atau m-banking apa pun (GoPay, ShopeePay, DANA, OVO, BCA, dan lainnya).`,
+      `Setelah checkout, scan QRIS di halaman pembayaran dengan nominal yang tertera. Pembayaran terverifikasi otomatis, tanpa perlu kirim bukti transfer.`,
+      `Setelah lunas, admin akan menghubungi kakak dan mengirim produknya.`,
     ];
-    if (ctx.settings.gopayNumber) {
-      lines.push(`• GoPay: ${ctx.settings.gopayNumber} (${ctx.settings.gopayName || ctx.settings.brandText})`);
-    }
-    if (ctx.settings.shopeepayNumber) {
-      lines.push(`• ShopeePay: ${ctx.settings.shopeepayNumber} (${ctx.settings.shopeepayName || ctx.settings.brandText})`);
-    }
-    if (ctx.settings.danaNumber) {
-      lines.push(`• DANA: ${ctx.settings.danaNumber} (${ctx.settings.danaName || ctx.settings.brandText})`);
-    }
-    if (ctx.settings.ovoNumber) {
-      lines.push(`• OVO: ${ctx.settings.ovoNumber} (${ctx.settings.ovoName || ctx.settings.brandText})`);
-    }
-    if (ctx.settings.accountNumber) {
-      lines.push(`• ${ctx.settings.bankName || "Bank"}: ${ctx.settings.accountNumber} a.n. ${ctx.settings.accountName}`);
-    }
-    lines.push(
-      `Setelah transfer, cukup upload screenshot **Bukti Sudah Transfer** di halaman Instruksi Pembayaran agar admin segera verifikasi.`,
-    );
     return { escalateToAdmin: false, provider: "db-grounded", reply: lines.join("\n") };
   }
 
