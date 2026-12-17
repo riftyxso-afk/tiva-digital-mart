@@ -136,12 +136,16 @@ function normalizeSupplierProduct(raw: Record<string, unknown>): SupplierProduct
   const name = String(raw.name ?? raw.title ?? raw.product_name ?? "").trim();
   if (!id || !name) return null;
 
-  const prices = asRecord(raw.prices ?? raw.price_list);
+  // aisubs sends `price: { IDR, USD }` (base tier); other shapes are kept as fallbacks.
+  const prices = asRecord(
+    raw.price && typeof raw.price === "object" ? raw.price : (raw.prices ?? raw.price_list),
+  );
+  const scalarPrice = typeof raw.price === "number" || typeof raw.price === "string" ? raw.price : undefined;
   const priceIdr = Math.max(
     0,
     Math.round(
       toNumber(
-        raw.price_idr ?? prices.IDR ?? prices.idr ?? raw.idr_price ?? raw.price ?? raw.unit_price ?? 0,
+        raw.price_idr ?? prices.IDR ?? prices.idr ?? raw.idr_price ?? scalarPrice ?? raw.unit_price ?? 0,
       ),
     ),
   );
@@ -158,7 +162,7 @@ function normalizeSupplierProduct(raw: Record<string, unknown>): SupplierProduct
   return {
     id,
     name,
-    description: String(raw.description ?? raw.desc ?? raw.warranty ?? "Produk digital resmi dari supplier.").trim(),
+    description: describeProduct(raw),
     category: String(raw.category ?? raw.category_name ?? raw.group ?? "Produk Digital").trim(),
     price_idr: priceIdr,
     stock: stock ?? (inStock ? 10 : 0),
@@ -166,6 +170,25 @@ function normalizeSupplierProduct(raw: Record<string, unknown>): SupplierProduct
     requires_email: Boolean(raw.requires_email ?? raw.need_email ?? raw.email_required),
     image_url: raw.image_url ? String(raw.image_url) : raw.image ? String(raw.image) : null,
   };
+}
+
+const DELIVERY_LABEL: Record<string, string> = {
+  credentials: "Akun (email & password)",
+  link: "Link aktivasi",
+  key: "Kode / key",
+  code: "Kode / key",
+};
+
+function describeProduct(raw: Record<string, unknown>): string {
+  const explicit = raw.description ?? raw.desc;
+  if (explicit) return String(explicit).trim();
+  const warranty = String(raw.warranty ?? "").trim();
+  const delivery = String(raw.delivery ?? "").trim().toLowerCase();
+  const parts = [
+    warranty ? (/^no\b/i.test(warranty) ? "Tanpa garansi" : `Garansi: ${warranty}`) : "",
+    delivery ? `Pengiriman: ${DELIVERY_LABEL[delivery] ?? delivery}` : "",
+  ].filter(Boolean);
+  return parts.length ? parts.join(" · ") : "Produk digital resmi dari supplier.";
 }
 
 export async function fetchSupplierProducts(options?: {
