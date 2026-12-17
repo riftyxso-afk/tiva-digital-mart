@@ -49,7 +49,7 @@ export function ProductCard({ product }: { product: Product }) {
 
         <span className="absolute bottom-2 right-2 z-10 inline-flex items-center gap-1 rounded-md bg-[#181C24]/90 px-2 py-0.5 text-[10px] font-bold text-white backdrop-blur-xs">
           <Zap size={10} className="fill-current" />
-          {product.product_type === "digital" ? "Auto" : "Fisik"}
+          {product.product_type === "digital" ? "Digital" : "Fisik"}
         </span>
       </Link>
 

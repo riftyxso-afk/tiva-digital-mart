@@ -514,7 +514,7 @@ export function TrackOrderClient() {
                   <div className="flex items-center justify-between gap-3">
                     <span className="text-[#64748B]">Metode Pengiriman</span>
                     <span className="text-right font-bold text-[#0F172A]">
-                      {activeOrder.shipping_method || (activeOrder.has_physical ? "Kurir Ekspedisi" : "Instant Digital")}
+                      {activeOrder.shipping_method || (activeOrder.has_physical ? "Kurir Ekspedisi" : "Produk Digital")}
                     </span>
                   </div>
                   <div className="flex items-center justify-between gap-3">
@@ -707,7 +707,7 @@ export function TrackOrderClient() {
                       </p>
                       <p className="mt-0.5 text-base font-extrabold text-[#0F172A]">
                         {activeOrder.shipping_method ||
-                          (activeOrder.has_physical ? "Ekspedisi Reguler" : "Crestt Instant Digital Vault (.txt)")}
+                          (activeOrder.has_physical ? "Ekspedisi Reguler" : "Crestt Digital Vault (.txt)")}
                       </p>
                     </div>
                   </div>
@@ -815,7 +815,7 @@ export function TrackOrderClient() {
               <div className="flex h-10 w-10 items-center justify-center rounded-xl bg-[#FFFBEB] text-[#D97706]">
                 <Zap size={18} />
               </div>
-              <h3 className="mt-3 text-sm font-extrabold text-[#0F172A]">3. Klaim Instan &amp; Bantuan Live</h3>
+              <h3 className="mt-3 text-sm font-extrabold text-[#0F172A]">3. Klaim Akun &amp; Bantuan Live</h3>
               <p className="mt-1 text-xs leading-5 text-[#64748B]">
                 Langsung akses akun + password + 2FA + file <span className="font-mono">.txt</span> atau hubungi Crestt CS AI jika butuh bantuan.
               </p>

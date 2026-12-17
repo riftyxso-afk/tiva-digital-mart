@@ -55,7 +55,7 @@ export default async function ProductDetailPage({ params }: { params: Promise<{ 
               <div className="absolute left-3 top-3 z-10 flex flex-col gap-1.5">
                 <span className="inline-flex w-fit items-center gap-1 rounded-md bg-[#16A34A] px-2.5 py-1 text-[11px] font-bold text-white shadow-xs">
                   <Zap size={12} className="fill-current" />
-                  {product.product_type === "digital" ? "Digital Instan" : "Produk Fisik"}
+                  {product.product_type === "digital" ? "Digital · Dikirim Admin" : "Produk Fisik"}
                 </span>
                 {product.has_warranty ? (
                   <span className="inline-flex w-fit items-center gap-1 rounded-md bg-[#1B2CC1] px-2.5 py-1 text-[11px] font-bold text-white shadow-xs">

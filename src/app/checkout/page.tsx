@@ -207,7 +207,7 @@ export default function CheckoutPage() {
         <div>
           <h1 className="text-2xl font-extrabold tracking-tight text-[#1B1C1C]">Checkout Pesanan</h1>
           <p className="mt-1 text-sm text-[#64748B]">
-            Cukup isi nomor HP/WhatsApp &amp; email aktif, pilih pembayaran, dan dapatkan produk digital instan.
+            Cukup isi nomor HP/WhatsApp &amp; email aktif, pilih pembayaran, lalu admin mengirim produk digital Anda.
           </p>
         </div>
         <span className="inline-flex items-center gap-1.5 rounded-full border border-[#BBF7D0] bg-[#ECFDF5] px-3 py-1 text-xs font-bold text-[#15803D]">

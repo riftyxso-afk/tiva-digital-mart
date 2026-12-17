@@ -105,7 +105,7 @@ export function SupplierWorkspace({
   const [rounding, setRounding] = useState<RoundingMode>("nice_900");
   const [addCompareAt, setAddCompareAt] = useState(true);
   const [targetCategoryId, setTargetCategoryId] = useState(categories[0]?.id ?? "");
-  const [badgeText, setBadgeText] = useState("Instan");
+  const [badgeText, setBadgeText] = useState("Dikirim Admin");
 
   const [isPending, startTransition] = useTransition();
 
@@ -441,7 +441,7 @@ export function SupplierWorkspace({
               <input
                 value={badgeText}
                 onChange={(e) => setBadgeText(e.target.value)}
-                placeholder="Instan"
+                placeholder="Dikirim Admin"
                 className="input h-10 bg-white text-xs"
               />
               <label className="flex shrink-0 cursor-pointer items-center gap-1.5 text-[11px] font-bold text-[#18181B]">

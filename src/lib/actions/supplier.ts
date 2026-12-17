@@ -220,7 +220,7 @@ export async function importSupplierProductsAction(payload: {
               item.compareAtPrice ? Math.round(item.compareAtPrice) : null,
               Math.max(0, Math.round(item.costPrice)),
               Math.max(0, Math.floor(item.stock)),
-              payload.badge?.trim() || "Instan",
+              payload.badge?.trim() || "Dikirim Admin",
               supplierLink,
               deliveryNote,
             ],

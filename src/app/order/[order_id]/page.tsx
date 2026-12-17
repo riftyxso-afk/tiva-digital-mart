@@ -126,7 +126,7 @@ export default async function OrderStatusPage({ params }: { params: Promise<{ or
               </p>
             )}
             <p className="pt-2 text-xs text-[#64748B]">
-              Nomor resi: <b className="text-[#1B1C1C]">{order.tracking_number ?? "Pengiriman Digital Instan"}</b>
+              Nomor resi: <b className="text-[#1B1C1C]">{order.tracking_number ?? "Pengiriman Digital"}</b>
             </p>
           </div>
         </div>
