@@ -1,4 +1,5 @@
 import { isUuid, toIsoString, withTransaction } from "@/lib/db";
+import { notifyOrderTelegram } from "@/lib/order-notifications";
 import { createRedeemTokenForOrder } from "@/lib/redeem";
 import type { OrderDelivery, RedeemToken } from "@/types/store";
 
@@ -213,6 +214,9 @@ export async function markOrderPaidAndFulfill(input: {
   });
 
   if (!transition.ok) return transition;
+  if (!transition.alreadyPaid) {
+    notifyOrderTelegram(orderId, "paid", actorId === "kqris" ? "terverifikasi otomatis" : "disetujui admin");
+  }
 
   const [token, deliveries] = await Promise.all([
     createRedeemTokenForOrder(orderId),

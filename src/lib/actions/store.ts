@@ -6,6 +6,7 @@ import { getOptionalUserId } from "@/lib/auth";
 import { isUuid, query, toIsoString, withTransaction } from "@/lib/db";
 import { imageFileToDataUrl } from "@/lib/image";
 import { grantOrderAccessCookie } from "@/lib/order-access";
+import { notifyOrderTelegram } from "@/lib/order-notifications";
 import { calculatePromoDiscount, getActivePromoCode } from "@/lib/settings";
 import { checkoutSchema } from "@/lib/validations";
 import type { CartItem } from "@/types/store";
@@ -268,6 +269,7 @@ export async function createOrderAction(payload: {
 
   // Bind signed HttpOnly order ownership cookie so the buyer can immediately access their order
   await grantOrderAccessCookie(createdOrder.id);
+  notifyOrderTelegram(createdOrder.id, "created");
 
   revalidatePath("/admin");
   revalidatePath("/admin/orders");
