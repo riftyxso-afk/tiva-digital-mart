@@ -4,6 +4,7 @@ import { revalidatePath } from "next/cache";
 import { requireAdmin } from "@/lib/auth";
 import { isUuid, query, queryOne, toIsoString, toNullableIsoString, withTransaction } from "@/lib/db";
 import { parseAccountLines } from "@/lib/delivery-parser";
+import { assignInventoryForOrder, mapDeliveryRow } from "@/lib/order-fulfillment";
 import type { OrderDelivery, ProductInventoryItem } from "@/types/store";
 
 const MAX_TXT_SIZE = 2 * 1024 * 1024;
@@ -21,24 +22,6 @@ function mapInventoryRow(row: Record<string, unknown>): ProductInventoryItem {
     order_id: row.order_id ? String(row.order_id) : null,
     assigned_at: toNullableIsoString(row.assigned_at),
     created_at: toIsoString(row.created_at),
-  };
-}
-
-function mapDeliveryRow(row: Record<string, unknown>): OrderDelivery {
-  return {
-    id: String(row.id),
-    order_id: String(row.order_id),
-    product_id: row.product_id ? String(row.product_id) : null,
-    product_name: String(row.product_name),
-    delivery_type: (row.delivery_type as OrderDelivery["delivery_type"]) ?? "account",
-    account_email: row.account_email ? String(row.account_email) : null,
-    account_password: row.account_password ? String(row.account_password) : null,
-    two_factor_secret: row.two_factor_secret ? String(row.two_factor_secret) : null,
-    extra_note: row.extra_note ? String(row.extra_note) : null,
-    txt_file_name: row.txt_file_name ? String(row.txt_file_name) : null,
-    txt_file_content: row.txt_file_content ? String(row.txt_file_content) : null,
-    delivered_by: row.delivered_by ? String(row.delivered_by) : null,
-    delivered_at: toIsoString(row.delivered_at),
   };
 }
 
@@ -343,123 +326,5 @@ export async function autoAssignInventoryForOrder(
   adminUserId?: string,
 ): Promise<OrderDelivery[]> {
   const admin = await requireAdmin();
-  if (!isUuid(orderId)) return [];
-  const actorId = adminUserId || admin.userId;
-
-  return withTransaction(async (client) => {
-    const orderCheck = await client.query<{ payment_status: string; order_status: string }>(
-      `select payment_status, order_status from orders where id = $1 for update`,
-      [orderId],
-    );
-    const ord = orderCheck.rows[0];
-    if (!ord || ord.payment_status !== "paid") {
-      return [];
-    }
-
-    const existingRes = await client.query<{ cnt: string }>(
-      `select count(*)::text as cnt from order_deliveries where order_id = $1`,
-      [orderId],
-    );
-    if (Number(existingRes.rows[0]?.cnt ?? 0) > 0) {
-      const current = await client.query<Record<string, unknown>>(
-        `select * from order_deliveries where order_id = $1 order by delivered_at asc`,
-        [orderId],
-      );
-      return current.rows.map(mapDeliveryRow);
-    }
-
-    const itemsRes = await client.query<{
-      product_id: string | null;
-      product_name: string;
-      quantity: number;
-      delivery_file_name: string | null;
-      delivery_file_content: string | null;
-      digital_delivery_note: string | null;
-    }>(
-      `select
-         oi.product_id,
-         oi.product_name,
-         oi.quantity,
-         p.delivery_file_name,
-         p.delivery_file_content,
-         p.digital_delivery_note
-       from order_items oi
-       left join products p on p.id = oi.product_id
-       where oi.order_id = $1`,
-      [orderId],
-    );
-
-    const created: OrderDelivery[] = [];
-
-    for (const item of itemsRes.rows) {
-      if (!item.product_id) continue;
-
-      const stockRes = await client.query<Record<string, unknown>>(
-        `select * from product_inventory_items
-         where product_id = $1 and status = 'available'
-         order by created_at asc
-         limit $2
-         for update skip locked`,
-        [item.product_id, Math.max(1, Number(item.quantity || 1))],
-      );
-
-      if (stockRes.rows.length > 0) {
-        for (const acc of stockRes.rows) {
-          await client.query(
-            `update product_inventory_items
-             set status = 'assigned', order_id = $1, assigned_at = now()
-             where id = $2`,
-            [orderId, acc.id],
-          );
-          const delivRes = await client.query<Record<string, unknown>>(
-            `insert into order_deliveries (
-               order_id, product_id, product_name, delivery_type,
-               account_email, account_password, two_factor_secret, extra_note, delivered_by
-             ) values ($1, $2, $3, 'account', $4, $5, $6, $7, $8)
-             returning *`,
-            [
-              orderId,
-              item.product_id,
-              item.product_name,
-              acc.account_email,
-              acc.account_password,
-              acc.two_factor_secret ?? null,
-              acc.extra_note ?? item.digital_delivery_note ?? null,
-              actorId,
-            ],
-          );
-          if (delivRes.rows[0]) created.push(mapDeliveryRow(delivRes.rows[0]));
-        }
-
-        const countRes = await client.query<{ cnt: string }>(
-          `select count(*)::text as cnt from product_inventory_items where product_id = $1 and status = 'available'`,
-          [item.product_id],
-        );
-        await client.query(`update products set stock = $1 where id = $2`, [
-          Number(countRes.rows[0]?.cnt ?? 0),
-          item.product_id,
-        ]);
-      } else if (item.delivery_file_content) {
-        const delivRes = await client.query<Record<string, unknown>>(
-          `insert into order_deliveries (
-             order_id, product_id, product_name, delivery_type,
-             extra_note, txt_file_name, txt_file_content, delivered_by
-           ) values ($1, $2, $3, 'txt_file', $4, $5, $6, $7)
-           returning *`,
-          [
-            orderId,
-            item.product_id,
-            item.product_name,
-            item.digital_delivery_note ?? null,
-            item.delivery_file_name || `${item.product_name}.txt`,
-            item.delivery_file_content,
-            actorId,
-          ],
-        );
-        if (delivRes.rows[0]) created.push(mapDeliveryRow(delivRes.rows[0]));
-      }
-    }
-
-    return created;
-  });
+  return assignInventoryForOrder(orderId, adminUserId || admin.userId);
 }

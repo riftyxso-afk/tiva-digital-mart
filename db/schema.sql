@@ -315,3 +315,39 @@ for each row execute function set_updated_at();
 drop trigger if exists chat_sessions_updated_at on chat_sessions;
 create trigger chat_sessions_updated_at before update on chat_sessions
 for each row execute function set_updated_at();
+
+-- KQRIS (Karuhun QRIS) dynamic QRIS: one row per generated QRIS attempt for an order.
+create table if not exists kqris_transactions (
+  id uuid primary key default gen_random_uuid(),
+  order_id uuid not null references orders(id) on delete cascade,
+  attempt integer not null,
+  token text not null unique,
+  kqris_id text,
+  requested_amount integer not null,
+  unique_code integer not null default 0,
+  amount integer not null,
+  qris_string text,
+  qris_url text,
+  payment_link text,
+  provider_selector text,
+  expires_at timestamptz,
+  status text not null default 'pending' check (status in ('pending', 'paid', 'expired')),
+  paid_at timestamptz,
+  issuer text,
+  provider_transaction_id text,
+  created_at timestamptz not null default now(),
+  unique (order_id, attempt)
+);
+
+create index if not exists kqris_transactions_order_idx on kqris_transactions(order_id, created_at desc);
+
+-- Webhook deliveries keyed by x-karuhun-delivery so retries never fulfill an order twice.
+create table if not exists kqris_webhook_deliveries (
+  delivery_id text primary key,
+  token text,
+  order_id uuid references orders(id) on delete set null,
+  result text not null default 'received',
+  payload jsonb,
+  received_at timestamptz not null default now(),
+  processed_at timestamptz
+);

@@ -2,11 +2,10 @@
 
 import { revalidatePath } from "next/cache";
 import { redirect } from "next/navigation";
-import { autoAssignInventoryForOrder } from "@/lib/actions/delivery";
 import { requireAdmin } from "@/lib/auth";
 import { isUuid, query, queryOne, toIsoString } from "@/lib/db";
 import { imageFileToDataUrl } from "@/lib/image";
-import { createRedeemTokenForOrder } from "@/lib/redeem";
+import { markOrderPaidAndFulfill } from "@/lib/order-fulfillment";
 import { categorySchema, productSchema } from "@/lib/validations";
 import type { Category, OrderDelivery, Product, RedeemToken } from "@/types/store";
 
@@ -305,65 +304,16 @@ export async function approvePaymentAction(
   const orderId = String(formData.get("id") ?? "");
   if (!isUuid(orderId)) throw new Error("ID order tidak valid.");
 
-  const orderRow = await queryOne<{
-    id: string;
-    customer_phone: string;
-    total: number;
-    payment_status: string;
-  }>(`select id, customer_phone, total, payment_status from orders where id = $1 limit 1`, [orderId]);
-  if (!orderRow) throw new Error("Order tidak ditemukan.");
+  const result = await markOrderPaidAndFulfill({ orderId, actorId: admin.userId, allowCancelled: true });
+  if (!result.ok) throw new Error("Order tidak ditemukan.");
 
-  await query(
-    `update orders
-     set payment_status = 'paid',
-         order_status = 'approved',
-         approved_by = $1,
-         approved_at = now(),
-         paid_at = coalesce(paid_at, now())
-     where id = $2`,
-    [admin.userId, orderId],
-  );
-
-  // Update CRM customer total_spent if transitioning into paid
-  if (orderRow.payment_status !== "paid") {
-    await query(
-      `update crm_customers
-       set total_spent = total_spent + $1,
-           segment = case
-             when total_spent + $1 >= 500000 or total_orders >= 4 then 'vip'
-             when total_orders >= 2 then 'repeat'
-             else segment
-           end
-       where phone = $2`,
-      [Number(orderRow.total), orderRow.customer_phone],
-    );
-  }
-
-  const [token, deliveries] = await Promise.all([
-    createRedeemTokenForOrder(orderId),
-    autoAssignInventoryForOrder(orderId, admin.userId),
-  ]);
   revalidatePath("/admin");
   revalidatePath("/admin/orders");
   revalidatePath("/admin/crm");
   revalidatePath("/admin/products");
   revalidatePath(`/order/${orderId}`);
 
-  return {
-    ok: true,
-    token: {
-      id: token.id,
-      token: token.token,
-      order_id: token.order_id,
-      product_id: token.product_id,
-      status: token.status,
-      is_used: token.is_used,
-      used_at: token.used_at,
-      expires_at: token.expires_at,
-      created_at: token.created_at,
-    },
-    deliveries,
-  };
+  return { ok: true, token: result.token, deliveries: result.deliveries };
 }
 
 export async function rejectPaymentAction(formData: FormData) {

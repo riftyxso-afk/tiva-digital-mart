@@ -151,7 +151,7 @@ export function PromosSettingsWorkspace({
       try {
         await updateIntegrationSecretsAction(fd);
         form.reset();
-        notify("Konfigurasi API Gemini & Supplier PRS Digital tersimpan aman di database.");
+        notify("Konfigurasi API (Gemini, Supplier PRS, KQRIS) tersimpan aman di database.");
       } catch (error) {
         notify(error instanceof Error ? error.message : "Gagal menyimpan API key.");
       }
@@ -537,7 +537,7 @@ export function PromosSettingsWorkspace({
         <div className="flex flex-wrap items-center justify-between gap-3">
           <div>
             <h2 className="text-base font-extrabold text-[#18181B]">
-              Koneksi API: Google Gemini AI (CS AI) &amp; Supplier PRS Digital
+              Koneksi API: Google Gemini AI (CS AI), Supplier PRS Digital &amp; QRIS Otomatis (KQRIS)
             </h2>
             <p className="text-xs text-[#71717A]">
               Isi API Key di sini atau lewat environment Vercel (<code className="font-mono">GEMINI_API_KEY</code> &amp;{" "}
@@ -592,6 +592,48 @@ export function PromosSettingsWorkspace({
               className="input h-10 bg-[#F7F8FB] font-mono text-xs"
             />
           </label>
+        </div>
+
+        <div className="mt-4 border-t border-[#EEF0F4] pt-4">
+          <p className="text-xs font-bold text-[#18181B]">QRIS Otomatis — Karuhun QRIS (kqris.web.id)</p>
+          <p className="mt-0.5 text-[11px] leading-5 text-[#71717A]">
+            API key dari bot Telegram @karuhunqris_bot. Atur URL webhook default di CMS KQRIS ke{" "}
+            <code className="font-mono">/api/kqris/webhook</code> pada domain toko, lalu salin webhook secret (
+            <code className="font-mono">whsec_...</code>) ke sini. Bisa juga lewat env{" "}
+            <code className="font-mono">KQRIS_API_KEY</code>, <code className="font-mono">KQRIS_WEBHOOK_SECRET</code>,{" "}
+            <code className="font-mono">KQRIS_PROVIDER</code>. Kosongkan field yang tidak ingin diubah.
+          </p>
+          <div className="mt-3 grid gap-3 sm:grid-cols-3">
+            <label className="grid gap-1 text-[11px] font-semibold text-[#71717A]">
+              <span>KQRIS API Key</span>
+              <input
+                name="kqris_api_key"
+                type="password"
+                autoComplete="off"
+                placeholder="(kosongkan jika tetap)"
+                className="input h-10 bg-[#F7F8FB] font-mono text-xs"
+              />
+            </label>
+            <label className="grid gap-1 text-[11px] font-semibold text-[#71717A]">
+              <span>Webhook Secret</span>
+              <input
+                name="kqris_webhook_secret"
+                type="password"
+                autoComplete="off"
+                placeholder="whsec_... (kosongkan jika tetap)"
+                className="input h-10 bg-[#F7F8FB] font-mono text-xs"
+              />
+            </label>
+            <label className="grid gap-1 text-[11px] font-semibold text-[#71717A]">
+              <span>Akun provider (opsional)</span>
+              <input
+                name="kqris_provider"
+                autoComplete="off"
+                placeholder="gopay:default (kosong = akun aktif)"
+                className="input h-10 bg-[#F7F8FB] font-mono text-xs"
+              />
+            </label>
+          </div>
         </div>
       </form>
 

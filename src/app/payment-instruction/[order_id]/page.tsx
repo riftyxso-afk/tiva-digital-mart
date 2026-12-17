@@ -1,6 +1,14 @@
 import Link from "next/link";
 import { MessageCircle, ShieldAlert, ShieldCheck } from "lucide-react";
+import { KqrisPaymentPanel } from "@/components/order/kqris-payment-panel";
 import { PaymentProofUploader } from "@/components/order/payment-proof-uploader";
+import {
+  ensureKqrisPayment,
+  getLatestKqrisPayment,
+  isKqrisEnabled,
+  type KqrisPaymentView,
+  syncKqrisPayment,
+} from "@/lib/kqris-payments";
 import { canAccessOrderSecrets } from "@/lib/order-access";
 import { getOrder } from "@/lib/store-queries";
 import { formatRupiah, orderStatusLabel, paymentMethodLabel, paymentStatusLabel } from "@/lib/format";
@@ -26,6 +34,30 @@ export default async function PaymentInstructionPage({ params }: { params: Promi
   const authorized = await canAccessOrderSecrets(order);
   const message = createAdminPaymentConfirmationMessage(order);
 
+  // Dynamic QRIS via KQRIS: only for QRIS orders that are still unpaid, and only for the order's owner,
+  // so bots or strangers opening the link never spend a QRIS fee.
+  const useKqris =
+    authorized &&
+    order.payment_method === "qris" &&
+    order.payment_status !== "paid" &&
+    !["cancelled", "payment_rejected"].includes(order.order_status) &&
+    (await isKqrisEnabled());
+
+  let kqrisPayment: KqrisPaymentView | null = null;
+  let kqrisError: string | null = null;
+  if (useKqris) {
+    const latest = await getLatestKqrisPayment(order.id);
+    if (latest?.status === "paid") {
+      kqrisPayment = (await syncKqrisPayment(order.id)).payment ?? latest;
+    } else if (latest && latest.status !== "pending") {
+      kqrisPayment = latest;
+    } else {
+      const ensured = await ensureKqrisPayment(order.id);
+      if (ensured.ok) kqrisPayment = ensured.payment;
+      else kqrisError = ensured.error;
+    }
+  }
+
   return (
     <section className="section-shell py-6">
       <div className="tdm-fade-up rounded-2xl border border-[#E5E7EB] bg-white p-6 shadow-[0_1px_2px_rgba(15,23,42,0.03)]">
@@ -34,14 +66,42 @@ export default async function PaymentInstructionPage({ params }: { params: Promi
         </span>
         <h1 className="mt-2 text-2xl font-extrabold tracking-tight text-[#1B1C1C]">Selesaikan Pembayaran</h1>
         <p className="mt-1 text-sm text-[#64748B]">
-          Bayar via QRIS atau transfer nomor GoPay / ShopeePay / DANA / OVO / Bank, lalu unggah screenshot bukti sudah
-          transfer di bawah ini.
+          {useKqris
+            ? "Scan QRIS di bawah dengan nominal yang tertera. Pembayaran terverifikasi otomatis, tanpa perlu unggah bukti."
+            : "Bayar via QRIS atau transfer nomor GoPay / ShopeePay / DANA / OVO / Bank, lalu unggah screenshot bukti sudah transfer di bawah ini."}
         </p>
       </div>
 
       <div className="mt-5 grid gap-6 lg:grid-cols-[1fr_380px]">
         <div className="space-y-5">
-          {authorized ? (
+          {useKqris ? (
+            <>
+              <KqrisPaymentPanel
+                orderId={order.id}
+                orderNumber={order.order_number}
+                initialPayment={kqrisPayment}
+                initialError={kqrisError}
+              />
+              <details className="group rounded-2xl border border-[#E5E7EB] bg-white">
+                <summary className="cursor-pointer list-none px-5 py-4 text-sm font-bold text-[#1B1C1C] [&::-webkit-details-marker]:hidden">
+                  Sudah bayar tapi belum terdeteksi? Bayar manual atau unggah bukti
+                  <span className="ml-1 text-[#64748B] group-open:hidden">+</span>
+                </summary>
+                <div className="border-t border-[#F1F5F9] p-4">
+                  <PaymentProofUploader
+                    orderId={order.id}
+                    orderNumber={order.order_number}
+                    initialMethod={order.payment_method}
+                    total={order.total}
+                    settings={paymentSettings}
+                    initialProofUrl={order.payment_proof_url}
+                    initialProofNote={order.payment_proof_note}
+                    initialSubmittedAt={order.payment_proof_submitted_at}
+                  />
+                </div>
+              </details>
+            </>
+          ) : authorized ? (
             <PaymentProofUploader
               orderId={order.id}
               orderNumber={order.order_number}
@@ -78,7 +138,7 @@ export default async function PaymentInstructionPage({ params }: { params: Promi
             <div>
               <p className="font-bold">Catatan Redeem Token &amp; Pengiriman Akun</p>
               <p className="mt-0.5">
-                Setelah pembayaran disetujui admin, data akun (Email, Password, 2FA / file .txt) serta kode redeem akan
+                Setelah pembayaran {useKqris ? "terverifikasi" : "disetujui admin"}, data akun (Email, Password, 2FA / file .txt) serta kode redeem akan
                 otomatis muncul di halaman Status Pesanan.
               </p>
             </div>
@@ -109,8 +169,11 @@ export default async function PaymentInstructionPage({ params }: { params: Promi
               </b>
             </p>
             <p className="border-t border-[#F1F5F9] pt-3 text-2xl font-extrabold text-[#1B2CC1] tabular-nums">
-              {formatRupiah(order.total)}
+              {formatRupiah(kqrisPayment?.status === "pending" ? kqrisPayment.amount : order.total)}
             </p>
+            {kqrisPayment?.status === "pending" && kqrisPayment.unique_code > 0 && (
+              <p className="text-[11px]">Termasuk kode unik QRIS {formatRupiah(kqrisPayment.unique_code)}</p>
+            )}
           </div>
 
           <a

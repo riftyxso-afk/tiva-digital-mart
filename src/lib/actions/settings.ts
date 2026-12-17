@@ -286,11 +286,22 @@ export async function updateIntegrationSecretsAction(formData: FormData): Promis
   const geminiModel = String(formData.get("gemini_model") ?? "").trim();
   const supplierKey = String(formData.get("supplier_api_key") ?? "").trim();
   const supplierBaseUrl = String(formData.get("supplier_base_url") ?? "").trim();
+  const kqrisKey = String(formData.get("kqris_api_key") ?? "").trim();
+  const kqrisWebhookSecret = String(formData.get("kqris_webhook_secret") ?? "").trim();
+  const kqrisProvider = String(formData.get("kqris_provider") ?? "").trim();
 
   if (geminiKey) updates.push(["gemini_api_key", geminiKey]);
   if (geminiModel) updates.push(["gemini_model", geminiModel]);
   if (supplierKey) updates.push(["supplier_api_key", supplierKey]);
   if (supplierBaseUrl) updates.push(["supplier_base_url", supplierBaseUrl]);
+  if (kqrisKey) updates.push(["kqris_api_key", kqrisKey]);
+  if (kqrisWebhookSecret) updates.push(["kqris_webhook_secret", kqrisWebhookSecret]);
+  if (kqrisProvider) {
+    if (!/^[a-z_]+(:[a-z0-9_-]{1,64})?$/.test(kqrisProvider)) {
+      throw new Error("Format provider KQRIS tidak valid. Contoh: gopay:default atau shopee:toko-a.");
+    }
+    updates.push(["kqris_provider", kqrisProvider]);
+  }
 
   if (updates.length > 0) {
     await withTransaction(async (client) => {
