@@ -3,7 +3,7 @@
 import { revalidatePath } from "next/cache";
 import { redirect } from "next/navigation";
 import { requireAdmin } from "@/lib/auth";
-import { isUuid, query, queryOne, toIsoString } from "@/lib/db";
+import { isUuid, query, queryOne, toIsoString, withTransaction } from "@/lib/db";
 import { imageFileToDataUrl } from "@/lib/image";
 import { markOrderPaidAndFulfill } from "@/lib/order-fulfillment";
 import { categorySchema, productSchema } from "@/lib/validations";
@@ -331,4 +331,68 @@ export async function rejectPaymentAction(formData: FormData) {
   revalidatePath("/admin");
   revalidatePath("/admin/orders");
   revalidatePath(`/order/${orderId}`);
+}
+
+/**
+ * Deletes orders (items, tokens, deliveries and QRIS payments cascade) and resyncs the CRM rows of the
+ * affected buyers from the orders that remain. A buyer left with no orders is removed from the CRM.
+ * Inventory accounts already handed out stay marked as assigned so they are never sold twice.
+ */
+export async function deleteOrdersAction(
+  orderIds: string[],
+): Promise<{ ok: true; deleted: number; crmUpdated: number; crmRemoved: number } | { ok: false; error: string }> {
+  await requireAdmin();
+  const ids = Array.from(new Set((orderIds ?? []).filter((id) => isUuid(id)))).slice(0, 100);
+  if (!ids.length) return { ok: false, error: "Pilih minimal satu pesanan." };
+
+  const result = await withTransaction(async (client) => {
+    const removed = await client.query<{ customer_phone: string }>(
+      `delete from orders where id = any($1::uuid[]) returning customer_phone`,
+      [ids],
+    );
+    const phones = Array.from(new Set(removed.rows.map((r) => r.customer_phone).filter(Boolean)));
+    if (!phones.length) return { deleted: removed.rowCount ?? 0, crmUpdated: 0, crmRemoved: 0 };
+
+    const updated = await client.query(
+      `with stats as (
+         select c.id,
+                count(o.id)::int as orders,
+                coalesce(sum(o.total) filter (where o.payment_status = 'paid'), 0)::int as spent,
+                max(o.created_at) as last_at
+         from crm_customers c
+         left join orders o on o.customer_phone = c.phone
+         where c.phone = any($1::text[])
+         group by c.id
+       )
+       update crm_customers c
+       set total_orders = s.orders,
+           total_spent = s.spent,
+           last_order_at = s.last_at,
+           segment = case
+             when s.spent >= 500000 or s.orders >= 4 then 'vip'
+             when s.orders >= 2 then 'repeat'
+             else c.segment
+           end,
+           updated_at = now()
+       from stats s
+       where c.id = s.id and s.orders > 0`,
+      [phones],
+    );
+    const crmRemoved = await client.query(
+      `delete from crm_customers c
+       where c.phone = any($1::text[])
+         and not exists (select 1 from orders o where o.customer_phone = c.phone)`,
+      [phones],
+    );
+    return {
+      deleted: removed.rowCount ?? 0,
+      crmUpdated: updated.rowCount ?? 0,
+      crmRemoved: crmRemoved.rowCount ?? 0,
+    };
+  });
+
+  revalidatePath("/admin");
+  revalidatePath("/admin/orders");
+  revalidatePath("/admin/crm");
+  return { ok: true, ...result };
 }

@@ -1,8 +1,10 @@
 "use client";
 
 import Link from "next/link";
-import { useMemo, useState } from "react";
-import { ArrowUpRight, Check, Download, ExternalLink, Plus, Search } from "lucide-react";
+import { useRouter } from "next/navigation";
+import { useMemo, useState, useTransition } from "react";
+import { ArrowUpRight, Check, Download, ExternalLink, Plus, Search, Trash2 } from "lucide-react";
+import { deleteOrdersAction } from "@/lib/actions/admin";
 import { formatRupiah, orderStatusLabel } from "@/lib/format";
 import type { CrmCustomer, Order, Product, PromoCode } from "@/types/store";
 
@@ -36,6 +38,9 @@ export function OverviewDashboard({
   const [statusFilter, setStatusFilter] = useState("all");
   const [selectedIds, setSelectedIds] = useState<string[]>([]);
   const [hoveredMonth, setHoveredMonth] = useState<string | null>(null);
+  const [notice, setNotice] = useState<{ tone: "ok" | "error"; text: string } | null>(null);
+  const [isDeleting, startDelete] = useTransition();
+  const router = useRouter();
 
   const paidOrders = useMemo(() => orders.filter((o) => o.payment_status === "paid"), [orders]);
   const totalRevenue = useMemo(() => paidOrders.reduce((s, o) => s + o.total, 0), [paidOrders]);
@@ -134,6 +139,29 @@ export function OverviewDashboard({
       return matchStatus && matchQ;
     });
   }, [orders, search, statusFilter]);
+
+  function deleteOrders(ids: string[]) {
+    const targets = orders.filter((o) => ids.includes(o.id));
+    if (!targets.length) return;
+    const label = targets.length === 1 ? `pesanan ${targets[0].order_number}` : `${targets.length} pesanan`;
+    const ok = window.confirm(
+      `Hapus ${label}? Item, token, pengiriman, dan data QRIS-nya ikut terhapus, dan tidak bisa dikembalikan.\n\nTotal pesanan dan data pelanggan CRM akan dihitung ulang. Pelanggan yang tidak punya pesanan lagi akan dihapus dari CRM.`,
+    );
+    if (!ok) return;
+    startDelete(async () => {
+      const res = await deleteOrdersAction(targets.map((o) => o.id));
+      if (!res.ok) {
+        setNotice({ tone: "error", text: res.error });
+        return;
+      }
+      setSelectedIds((prev) => prev.filter((id) => !ids.includes(id)));
+      setNotice({
+        tone: "ok",
+        text: `${res.deleted} pesanan dihapus. CRM: ${res.crmUpdated} pelanggan diperbarui, ${res.crmRemoved} dihapus.`,
+      });
+      router.refresh();
+    });
+  }
 
   function toggleRow(id: string) {
     setSelectedIds((prev) => (prev.includes(id) ? prev.filter((item) => item !== id) : [...prev, id]));
@@ -489,6 +517,17 @@ export function OverviewDashboard({
             <h2 className="text-base font-bold text-[#18181B]">Recent Orders &amp; Activities</h2>
 
             <div className="flex flex-wrap items-center gap-2">
+              {selectedIds.length > 0 && (
+                <button
+                  type="button"
+                  disabled={isDeleting}
+                  onClick={() => deleteOrders(selectedIds)}
+                  className="pressable inline-flex h-9 items-center gap-1.5 rounded-full bg-[#DC2626] px-3.5 text-xs font-bold text-white hover:bg-[#B91C1C] disabled:opacity-60"
+                >
+                  <Trash2 size={13} />
+                  <span>{isDeleting ? "Menghapus..." : `Hapus ${selectedIds.length} terpilih`}</span>
+                </button>
+              )}
               <div className="relative">
                 <Search size={14} className="pointer-events-none absolute left-3 top-1/2 -translate-y-1/2 text-[#A1A1AA]" />
                 <input
@@ -515,15 +554,29 @@ export function OverviewDashboard({
             </div>
           </div>
 
+          {notice && (
+            <div
+              role="status"
+              className={`mt-3 rounded-xl border px-3.5 py-2.5 text-xs font-semibold ${
+                notice.tone === "ok"
+                  ? "border-[#BBF7D0] bg-[#ECFDF5] text-[#15803D]"
+                  : "border-[#FECACA] bg-[#FEF2F2] text-[#B91C1C]"
+              }`}
+            >
+              {notice.text}
+            </div>
+          )}
+
           <div className="mt-4 overflow-x-auto">
-            <div className="min-w-[660px] space-y-1.5">
-              <div className="grid grid-cols-[28px_110px_1fr_98px_112px_130px] items-center gap-3 rounded-xl bg-[#F7F8FB] px-3.5 py-2.5 text-[11px] font-bold text-[#71717A]">
+            <div className="min-w-[700px] space-y-1.5">
+              <div className="grid grid-cols-[28px_110px_1fr_98px_112px_110px_32px] items-center gap-3 rounded-xl bg-[#F7F8FB] px-3.5 py-2.5 text-[11px] font-bold text-[#71717A]">
                 <span />
                 <span>Order ID</span>
                 <span>Customer &amp; Produk</span>
                 <span>Total</span>
                 <span>Status</span>
                 <span>Tanggal</span>
+                <span />
               </div>
 
               {filteredOrders.slice(0, 6).map((order) => {
@@ -537,7 +590,7 @@ export function OverviewDashboard({
                 return (
                   <div
                     key={order.id}
-                    className={`grid grid-cols-[28px_110px_1fr_98px_112px_130px] items-center gap-3 rounded-xl border px-3.5 py-3 text-xs transition-colors ${
+                    className={`grid grid-cols-[28px_110px_1fr_98px_112px_110px_32px] items-center gap-3 rounded-xl border px-3.5 py-3 text-xs transition-colors ${
                       checked
                         ? "border-[#D2DBFA] bg-[#EEF1FD]/70"
                         : "border-[#E8EBF1] bg-white hover:bg-[#FAFBFD]"
@@ -582,6 +635,17 @@ export function OverviewDashboard({
                         year: "numeric",
                       })}
                     </span>
+
+                    <button
+                      type="button"
+                      disabled={isDeleting}
+                      onClick={() => deleteOrders([order.id])}
+                      aria-label={`Hapus ${order.order_number}`}
+                      title="Hapus pesanan"
+                      className="flex h-8 w-8 items-center justify-center rounded-lg text-[#A1A1AA] hover:bg-[#FEF2F2] hover:text-[#DC2626] disabled:opacity-50"
+                    >
+                      <Trash2 size={14} />
+                    </button>
                   </div>
                 );
               })}
