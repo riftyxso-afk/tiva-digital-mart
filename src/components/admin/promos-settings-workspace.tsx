@@ -151,7 +151,7 @@ export function PromosSettingsWorkspace({
       try {
         await updateIntegrationSecretsAction(fd);
         form.reset();
-        notify("Konfigurasi API (Gemini, Supplier PRS, KQRIS) tersimpan aman di database.");
+        notify("Konfigurasi API (Gemini, Supplier aisubs, KQRIS) tersimpan aman di database.");
       } catch (error) {
         notify(error instanceof Error ? error.message : "Gagal menyimpan API key.");
       }
@@ -529,7 +529,7 @@ export function PromosSettingsWorkspace({
         </div>
       </form>
 
-      {/* Gemini AI & Supplier PRS API Credentials Card */}
+      {/* Gemini AI, Supplier aisubs & KQRIS API Credentials Card */}
       <form
         onSubmit={handleSaveIntegrations}
         className="rounded-[22px] border border-[#E8EBF1] bg-white p-5 shadow-[0_4px_16px_rgba(15,23,42,0.04)]"
@@ -537,11 +537,11 @@ export function PromosSettingsWorkspace({
         <div className="flex flex-wrap items-center justify-between gap-3">
           <div>
             <h2 className="text-base font-extrabold text-[#18181B]">
-              Koneksi API: Google Gemini AI (CS AI), Supplier PRS Digital &amp; QRIS Otomatis (KQRIS)
+              Koneksi API: Google Gemini AI (CS AI), Supplier aisubs &amp; QRIS Otomatis (KQRIS)
             </h2>
             <p className="text-xs text-[#71717A]">
               Isi API Key di sini atau lewat environment Vercel (<code className="font-mono">GEMINI_API_KEY</code> &amp;{" "}
-              <code className="font-mono">REZEKI_API_KEY</code>). Key tidak pernah dikirim balik ke browser.
+              <code className="font-mono">AISUBS_API_KEY</code>). Key tidak pernah dikirim balik ke browser.
             </p>
           </div>
           <button
@@ -573,22 +573,13 @@ export function PromosSettingsWorkspace({
               className="input h-10 bg-[#F7F8FB] font-mono text-xs"
             />
           </label>
-          <label className="grid gap-1 text-[11px] font-semibold text-[#71717A]">
-            <span>Supplier PRS API Key (X-API-Key)</span>
+          <label className="grid gap-1 text-[11px] font-semibold text-[#71717A] lg:col-span-2">
+            <span>Supplier aisubs API Key (X-API-Key)</span>
             <input
-              name="supplier_api_key"
+              name="aisubs_api_key"
               type="password"
               autoComplete="off"
-              placeholder="sk_live_... (kosongkan jika tetap)"
-              className="input h-10 bg-[#F7F8FB] font-mono text-xs"
-            />
-          </label>
-          <label className="grid gap-1 text-[11px] font-semibold text-[#71717A]">
-            <span>Supplier Base URL</span>
-            <input
-              name="supplier_base_url"
-              defaultValue="https://api.prastyaaneki.biz.id"
-              placeholder="https://api.prastyaaneki.biz.id"
+              placeholder="(kosongkan jika tetap)"
               className="input h-10 bg-[#F7F8FB] font-mono text-xs"
             />
           </label>

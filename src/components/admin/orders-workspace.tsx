@@ -23,6 +23,7 @@ import { fulfillOrderFromSupplierAction } from "@/lib/actions/supplier";
 import { formatDate, formatRupiah, paymentMethodLabel } from "@/lib/format";
 import { createCustomerRedeemTokenMessage, whatsappUrl } from "@/lib/whatsapp";
 import type { Order } from "@/types/store";
+import { SUPPLIER_LINK_PREFIX } from "@/lib/supplier-shared";
 
 type FunnelKey = "all" | "verification" | "waiting" | "approved" | "completed" | "rejected";
 
@@ -323,7 +324,7 @@ export function OrdersWorkspace({
 
   const activeToken = selectedOrder?.redeem_tokens?.[0];
   const hasSupplierItem = Boolean(
-    selectedOrder?.order_items?.some((item) => item.supplier_link?.startsWith("prs:")),
+    selectedOrder?.order_items?.some((item) => item.supplier_link?.startsWith(SUPPLIER_LINK_PREFIX)),
   );
   const waHref = selectedOrder
     ? whatsappUrl(
@@ -609,7 +610,7 @@ export function OrdersWorkspace({
                   className="pressable mt-2.5 flex h-9 w-full items-center justify-center gap-1.5 rounded-xl bg-[#18181B] text-[11px] font-bold text-white hover:bg-[#27272A] disabled:opacity-50"
                 >
                   <Boxes size={13} />
-                  <span>Ambil Otomatis dari Supplier PRS &amp; Kirim</span>
+                  <span>Ambil Otomatis dari Supplier aisubs &amp; Kirim</span>
                 </button>
               )}
 

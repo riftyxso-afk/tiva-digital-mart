@@ -19,7 +19,7 @@ import {
   saveSupplierConfigAction,
 } from "@/lib/actions/supplier";
 import { formatRupiah } from "@/lib/format";
-import type { PricingStrategy, RoundingMode, SupplierBalance, SupplierProduct } from "@/lib/supplier-prs";
+import type { PricingStrategy, RoundingMode, SupplierBalance, SupplierProduct } from "@/lib/supplier";
 import type { Category } from "@/types/store";
 
 function computeClientPricing(
@@ -132,8 +132,8 @@ export function SupplierWorkspace({
     e.preventDefault();
     startTransition(async () => {
       const fd = new FormData();
-      fd.set("supplier_api_key", apiKeyInput);
-      fd.set("supplier_base_url", baseUrl);
+      fd.set("aisubs_api_key", apiKeyInput);
+      fd.set("aisubs_base_url", baseUrl);
       await saveSupplierConfigAction(fd);
       setApiKeyInput("");
       const data = await loadSupplierCatalogAction("");
@@ -144,7 +144,7 @@ export function SupplierWorkspace({
       if (data.error) setError(data.error);
       else {
         setError("");
-        flash(`Terhubung ke PRS Digital API! Ditemukan ${data.products.length} produk.`);
+        flash(`Terhubung ke API supplier aisubs! Ditemukan ${data.products.length} produk.`);
       }
     });
   }
@@ -250,7 +250,7 @@ export function SupplierWorkspace({
       <div className="flex flex-wrap items-center justify-between gap-4">
         <div>
           <h1 className="text-2xl font-extrabold tracking-tight text-[#18181B] sm:text-[28px]">
-            Supplier PRS Digital &amp; Profit Engine
+            Supplier aisubs &amp; Profit Engine
           </h1>
           <p className="mt-1 text-sm text-[#71717A]">
             Ambil katalog barang real-time dari <code className="font-mono text-[#1B2CC1]">{baseUrl}</code>, atur
@@ -263,9 +263,9 @@ export function SupplierWorkspace({
             <div className="inline-flex items-center gap-2 rounded-full border border-[#BBF7D0] bg-[#ECFDF5] px-4 py-2 text-xs font-extrabold text-[#15803D] tabular-nums">
               <Wallet size={14} />
               <span>Saldo Supplier: {formatRupiah(balance.balance_idr)}</span>
-              {balance.balance_usdt != null && (
+              {balance.balance_usd != null && (
                 <span className="text-[11px] font-semibold text-[#16A34A]">
-                  (${balance.balance_usdt.toFixed(2)})
+                  (${balance.balance_usd.toFixed(2)})
                 </span>
               )}
             </div>
@@ -297,7 +297,7 @@ export function SupplierWorkspace({
             type="password"
             value={apiKeyInput}
             onChange={(e) => setApiKeyInput(e.target.value)}
-            placeholder={configured ? "•••••••••••• (isi jika ingin ganti API Key)" : "sk_live_... dari Bot Telegram PRS Digital"}
+            placeholder={configured ? "•••••••••••• (isi jika ingin ganti API Key)" : "API key dari bot Telegram aisubs"}
             className="input h-10 bg-[#F7F8FB] font-mono text-xs"
           />
         </label>
@@ -522,12 +522,12 @@ export function SupplierWorkspace({
                   <Boxes size={22} />
                 </div>
                 <p className="mt-3 text-sm font-extrabold text-[#18181B]">
-                  {configured ? "Tidak ada produk yang cocok dengan filter" : "Hubungkan API Key Supplier PRS Digital"}
+                  {configured ? "Tidak ada produk yang cocok dengan filter" : "Hubungkan API Key Supplier aisubs"}
                 </p>
                 <p className="mt-1 max-w-md text-xs leading-5 text-[#71717A]">
                   {configured
                     ? "Coba ubah kata kunci pencarian atau matikan filter Hanya Stok Ready."
-                    : "Masukkan X-API-Key dari bot Telegram PRS Digital di kolom atas untuk menarik katalog produk, harga modal real-time, dan saldo deposit."}
+                    : "Masukkan X-API-Key dari bot Telegram aisubs di kolom atas untuk menarik katalog produk, harga modal real-time, dan saldo deposit."}
                 </p>
               </div>
             ) : (

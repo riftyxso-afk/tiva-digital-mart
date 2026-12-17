@@ -12,7 +12,8 @@ import {
   getSupplierConfig,
   type SupplierBalance,
   type SupplierProduct,
-} from "@/lib/supplier-prs";
+} from "@/lib/supplier";
+import { SUPPLIER_LINK_PREFIX, SUPPLIER_NAME } from "@/lib/supplier-shared";
 import type { OrderDelivery } from "@/types/store";
 
 function slugify(value: string) {
@@ -28,14 +29,17 @@ function slugify(value: string) {
 
 export async function saveSupplierConfigAction(formData: FormData): Promise<{ ok: true }> {
   await requireAdmin();
-  const apiKey = String(formData.get("supplier_api_key") ?? "").trim();
-  const baseUrl = String(formData.get("supplier_base_url") ?? "").trim();
+  const apiKey = String(formData.get("aisubs_api_key") ?? "").trim();
+  const baseUrl = String(formData.get("aisubs_base_url") ?? "").trim();
+  if (baseUrl && !/^https:\/\/[^\s]+$/i.test(baseUrl)) {
+    throw new Error("Base URL supplier harus diawali https://");
+  }
 
   await withTransaction(async (client) => {
     if (apiKey) {
       await client.query(
         `insert into site_settings (key, value, updated_at)
-         values ('supplier_api_key', $1, now())
+         values ('aisubs_api_key', $1, now())
          on conflict (key) do update set value = excluded.value, updated_at = now()`,
         [apiKey],
       );
@@ -43,7 +47,7 @@ export async function saveSupplierConfigAction(formData: FormData): Promise<{ ok
     if (baseUrl) {
       await client.query(
         `insert into site_settings (key, value, updated_at)
-         values ('supplier_base_url', $1, now())
+         values ('aisubs_base_url', $1, now())
          on conflict (key) do update set value = excluded.value, updated_at = now()`,
         [baseUrl],
       );
@@ -68,10 +72,11 @@ export async function loadSupplierCatalogAction(search?: string): Promise<{
   const cfg = await getSupplierConfig();
 
   const existingImported = await query<{ supplier_link: string | null }>(
-    `select supplier_link from products where supplier_link like 'prs:%'`,
+    `select supplier_link from products where supplier_link like $1`,
+    [`${SUPPLIER_LINK_PREFIX}%`],
   );
   const importedSupplierIds = existingImported
-    .map((r) => r.supplier_link?.replace(/^prs:/, "") ?? "")
+    .map((r) => r.supplier_link?.slice(SUPPLIER_LINK_PREFIX.length) ?? "")
     .filter(Boolean);
 
   if (!cfg.apiKey) {
@@ -87,7 +92,7 @@ export async function loadSupplierCatalogAction(search?: string): Promise<{
 
   const [balRes, prodRes] = await Promise.all([
     fetchSupplierBalance(),
-    fetchSupplierProducts({ search, lang: "id" }),
+    fetchSupplierProducts({ search }),
   ]);
 
   return {
@@ -144,7 +149,7 @@ export async function importSupplierProductsAction(payload: {
       }
 
       for (const item of payload.items) {
-        const supplierLink = `prs:${item.supplierId}`;
+        const supplierLink = `${SUPPLIER_LINK_PREFIX}${item.supplierId}`;
         const existing = await client.query<{ id: string }>(
           `select id from products where supplier_link = $1 limit 1`,
           [supplierLink],
@@ -272,32 +277,47 @@ export async function fulfillOrderFromSupplierAction(
     [orderId],
   );
 
-  const supplierItems = items.filter((item) => item.supplier_link?.startsWith("prs:"));
+  const supplierItems = items.filter((item) => item.supplier_link?.startsWith(SUPPLIER_LINK_PREFIX));
   if (!supplierItems.length) {
     return {
       ok: false,
-      error: "Order ini tidak memiliki produk dari supplier PRS Digital (supplier_link prs:...).",
+      error: `Order ini tidak memiliki produk dari supplier ${SUPPLIER_NAME}.`,
     };
   }
+
+  // Items that already got a delivery are skipped, so a second click never adds duplicate rows.
+  const deliveredRows = await query<{ product_id: string | null }>(
+    `select distinct product_id from order_deliveries where order_id = $1`,
+    [orderId],
+  );
+  const alreadyDelivered = new Set(deliveredRows.map((r) => r.product_id).filter(Boolean));
+  const currency = process.env.SUPPLIER_CURRENCY === "USD" ? "USD" : "IDR";
 
   const createdDeliveries: OrderDelivery[] = [];
   let latestBalance: number | null = null;
 
   for (const item of supplierItems) {
-    const supplierProductId = item.supplier_link!.replace(/^prs:/, "");
+    if (item.product_id && alreadyDelivered.has(item.product_id)) continue;
+    const supplierProductId = item.supplier_link!.slice(SUPPLIER_LINK_PREFIX.length);
     const qty = Math.max(1, Number(item.quantity || 1));
+    // Stable per order + product: retries (or a double click) never buy twice at the supplier.
+    const clientOrderId = `${order.order_number}-${(item.product_id ?? supplierProductId).replace(/-/g, "").slice(0, 12)}`;
     const supRes = await createSupplierOrder({
       productId: supplierProductId,
       quantity: qty,
-      email: order.customer_email,
-      emails: order.customer_email && qty > 1 ? Array.from({ length: qty }, () => order.customer_email!) : undefined,
-      currency: "IDR",
+      clientOrderId,
+      currency,
     });
 
     if (!supRes.ok) {
       return { ok: false, error: supRes.error };
     }
-    if (supRes.balanceAfter != null) latestBalance = supRes.balanceAfter;
+    if (!supRes.deliveredKey) {
+      return {
+        ok: false,
+        error: `Supplier belum mengirim produk (status: ${supRes.status || "tidak diketahui"}). Coba lagi beberapa saat; order tidak akan dibeli dua kali.`,
+      };
+    }
 
     const rawText = supRes.deliveredKey || JSON.stringify(supRes.raw, null, 2);
     const parsedAccounts = parseAccountLines(rawText);
@@ -353,7 +373,7 @@ export async function fulfillOrderFromSupplierAction(
           orderId,
           item.product_id,
           item.product_name,
-          supRes.supplierOrderId ? `Supplier Order #${supRes.supplierOrderId}` : "Produk dari Supplier PRS Digital",
+          supRes.supplierOrderId ? `Supplier Order #${supRes.supplierOrderId}` : `Produk dari supplier ${SUPPLIER_NAME}`,
           `${order.order_number}-supplier.txt`,
           rawText,
           admin.userId,
@@ -377,6 +397,11 @@ export async function fulfillOrderFromSupplierAction(
         });
       }
     }
+  }
+
+  if (createdDeliveries.length) {
+    const bal = await fetchSupplierBalance();
+    if (bal.ok) latestBalance = currency === "USD" ? bal.balance.balance_usd : bal.balance.balance_idr;
   }
 
   await query(
